@@ -8,6 +8,7 @@
 
     <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
 
+    <springProfile name="!k8s">
     <appender name="JSON_FILE"
               class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_DIR}/app.log</file>
@@ -29,6 +30,7 @@
             <includeStackTrace>true</includeStackTrace>
         </encoder>
     </appender>
+    </springProfile>
 
     <appender name="CONSOLE"
               class="ch.qos.logback.core.ConsoleAppender">
@@ -43,10 +45,18 @@
         </encoder>
     </appender>
 
+    <springProfile name="!k8s">
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
         <appender-ref ref="JSON_FILE"/>
     </root>
+    </springProfile>
+
+    <springProfile name="k8s">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
 
     <springProfile name="local,dev">
         <logger name="com.forsaken" level="DEBUG" additivity="false">

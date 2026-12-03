@@ -1,0 +1,171 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payment-service
+  labels:
+    app.kubernetes.io/name: payment-service
+    app.kubernetes.io/part-of: ecommerce
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+  labels:
+    app.kubernetes.io/name: payment-service
+    app.kubernetes.io/part-of: ecommerce
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: payment-service
+  ports:
+  - name: http
+    port: 8060
+    targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  labels: &id001
+    app.kubernetes.io/name: payment-service
+    app.kubernetes.io/part-of: ecommerce
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 600
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payment-service
+  template:
+    metadata:
+      labels: *id001
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: '8060'
+    spec:
+      serviceAccountName: payment-service
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: payment-service
+        image: ecommerce/payment:dev
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8060
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: k8s
+        - name: EUREKA_CLIENT_ENABLED
+          value: 'false'
+        - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED
+          value: 'true'
+        - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS
+          value: never
+        - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+          value: health,info,prometheus
+        - name: SERVER_SHUTDOWN
+          value: graceful
+        - name: SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE
+          value: 30s
+        - name: CONFIG_SERVER_URL
+          value: http://config-server:8888
+        - name: SPRING_CONFIG_IMPORT
+          value: configserver:http://config-server:8888
+        - name: REDIS_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: ecommerce-secrets
+              key: REDIS_USERNAME
+              optional: true
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ecommerce-secrets
+              key: REDIS_PASSWORD
+              optional: true
+        - name: ORDER_SERVICE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ecommerce-secrets
+              key: ORDER_SERVICE_PASSWORD
+              optional: false
+        - name: INVOICE_BACKFILL_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: ecommerce-secrets
+              key: INVOICE_BACKFILL_TOKEN
+              optional: false
+        - name: KAFKA_SASL_JAAS_CONFIG
+          valueFrom:
+            secretKeyRef:
+              name: ecommerce-secrets
+              key: KAFKA_SASL_JAAS_CONFIG
+              optional: true
+        - name: SCHEMA_REGISTRY_BASIC_AUTH_USER_INFO
+          valueFrom:
+            secretKeyRef:
+              name: ecommerce-secrets
+              key: SCHEMA_REGISTRY_BASIC_AUTH_USER_INFO
+              optional: true
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+          timeoutSeconds: 2
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+          timeoutSeconds: 2
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 2
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        envFrom:
+        - configMapRef:
+            name: ecommerce-config
+        - secretRef:
+            name: payment-db
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 1Gi

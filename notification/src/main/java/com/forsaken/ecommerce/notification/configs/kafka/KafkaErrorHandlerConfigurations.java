@@ -14,6 +14,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
+import org.springframework.util.backoff.FixedBackOff;
 
 
 
@@ -32,6 +33,15 @@ public class KafkaErrorHandlerConfigurations {
             KafkaTemplate<String, SpecificRecordBase> dlqKafkaTemplate
     ) {
         final DefaultErrorHandler handler = getDefaultErrorHandler(dlqKafkaTemplate);
+        // A competing/expired lease can outlast the ordinary business-failure retry budget.
+        handler.setBackOffFunction((record, exception) -> {
+            for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+                if (cause instanceof DeliveryInProgressException) {
+                    return new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
+                }
+            }
+            return null; // use the configured finite retries and DLQ for actual delivery failures
+        });
         handler.addNotRetryableExceptions(SerializationException.class);
         handler.setRetryListeners((record, ex, deliveryAttempt) ->
                 log.warn("Retry #{} for topic={} partition={} offset={} key={} error={}",
@@ -50,6 +60,8 @@ public class KafkaErrorHandlerConfigurations {
                 dlqKafkaTemplate,
                 (record, ex) -> resolveDlqPartition(record)
         );
+
+        recoverer.setFailIfSendResultIsError(true);
 
         // Exponential backoff: maxAttempts = dlq.maxAttempts (3) => (attempts include initial? DefaultErrorHandler will do attempts)
         final ExponentialBackOffWithMaxRetries backOff =

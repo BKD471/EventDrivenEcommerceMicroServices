@@ -101,6 +101,7 @@ public class NotificationConsumerImpl implements INotificationConsumer {
                             .build()
             );
 
+            idempotencyStore.complete(IdempotencyScope.PAYMENT, paymentConfirmation.getOrderReference());
             acknowledgment.acknowledge();
             log.info("PaymentConfirmation has been sent successfully: {}", getTimeStampForLogs(record));
         } catch (Exception ex) {
@@ -182,6 +183,7 @@ public class NotificationConsumerImpl implements INotificationConsumer {
                             .build()
             );
 
+            idempotencyStore.complete(IdempotencyScope.ORDER, orderConfirmation.getOrderReference());
             acknowledgment.acknowledge();
             log.info("OrderConfirmation has been sent successfully: {}", getTimeStampForLogs(record));
         } catch (Exception ex) {

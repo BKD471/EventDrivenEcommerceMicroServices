@@ -20,6 +20,7 @@ import org.springframework.kafka.listener.RecordInterceptor;
 
 import java.util.AbstractMap;
 import java.util.Map;
+import java.util.HashMap;
 
 import static io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG;
 import static org.apache.kafka.clients.consumer.ConsumerConfig.AUTO_OFFSET_RESET_CONFIG;
@@ -37,6 +38,7 @@ import static org.apache.kafka.clients.consumer.ConsumerConfig.VALUE_DESERIALIZE
 public class KafkaConsumerConfigurations {
 
     private final KafkaProperties kafkaProperties;
+    private final KafkaClientProperties clientProperties;
     private final KafkaDlqProperties kafkaDlqProperties;
 
     @Bean
@@ -120,7 +122,7 @@ public class KafkaConsumerConfigurations {
 
 
     private Map<String, Object> constructConsumerFactory(final String groupId) {
-        return Map.ofEntries(
+        final Map<String, Object> properties = new HashMap<>(Map.ofEntries(
                 new AbstractMap.SimpleEntry<>(
                         BOOTSTRAP_SERVERS_CONFIG,
                         kafkaProperties.bootstrapServers()
@@ -157,6 +159,9 @@ public class KafkaConsumerConfigurations {
                         VALUE_DESERIALIZER_CLASS_CONFIG,
                         kafkaProperties.valueDeSerializer()
                 )
-        );
+        ));
+        properties.putAll(clientProperties.properties());
+        properties.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        return properties;
     }
 }

@@ -11,16 +11,22 @@ import org.springframework.kafka.core.KafkaAdmin;
 
 import java.util.AbstractMap;
 import java.util.Map;
+import java.util.HashMap;
+import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 @RequiredArgsConstructor
 public class KafkaTopicConfigurations {
 
     private final KafkaProperties kafkaProperties;
+    private final KafkaClientProperties clientProperties;
+
+    @Value("${spring.kafka.admin.auto-create:true}")
+    private boolean autoCreate = true;
 
     @Bean
     public KafkaAdmin kafkaAdmin() {
-        final Map<String, Object> configsMap = Map.ofEntries(
+        final Map<String, Object> configsMap = new HashMap<>(Map.ofEntries(
                 new AbstractMap.SimpleEntry<>
                         (
                                 AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG,
@@ -31,8 +37,11 @@ public class KafkaTopicConfigurations {
                                 AdminClientConfig.RETRY_BACKOFF_MS_CONFIG,
                                 kafkaProperties.retryBackOffMs()
                         )
-        );
-        return new KafkaAdmin(configsMap);
+        ));
+        configsMap.putAll(clientProperties.properties());
+        final KafkaAdmin admin = new KafkaAdmin(configsMap);
+        admin.setAutoCreate(autoCreate);
+        return admin;
     }
 
     @Bean

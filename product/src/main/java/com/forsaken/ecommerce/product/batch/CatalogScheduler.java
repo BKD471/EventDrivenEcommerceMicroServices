@@ -64,7 +64,7 @@ public class CatalogScheduler {
                 jobLauncher.run(exportJob, restart);
                 return;
             }
-            final long runAt = System.currentTimeMillis();
+            final long runAt = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toEpochMilli();
             final String name = "products-" + Instant.ofEpochMilli(runAt).toString().replace(':', '-') + ".csv";
             jobLauncher.run(exportJob, new JobParametersBuilder()
                     .addLong("runAt", runAt)
@@ -82,7 +82,7 @@ public class CatalogScheduler {
         try {
             final JobParameters restart = restartableParameters(lowStockJob.getName());
             jobLauncher.run(lowStockJob, restart != null ? restart : new JobParametersBuilder()
-                    .addLong("runAt", System.currentTimeMillis())
+                    .addLong("runAt", java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toEpochMilli())
                     .toJobParameters());
         } catch (Exception ex) {
             log.error("Catalog batch job={} could not be launched", lowStockJob.getName(), ex);
@@ -111,12 +111,15 @@ public class CatalogScheduler {
                 .toJobParameters();
         try {
             final JobExecution execution = jobLauncher.run(importJob, parameters);
+            // The cluster launcher may resume an abandoned import before this requested file.
+            // Follow-up moves must refer to the execution that actually ran.
+            final String executedKey = execution.getJobParameters().getString(CatalogBatchConfig.PARAM_KEY);
             if (execution.getStatus() == BatchStatus.COMPLETED) {
-                moveTo(file.key(), properties.processedPrefix());
+                moveTo(executedKey, properties.processedPrefix());
             } else if (attempts(execution.getJobInstance()) >= properties.maxImportAttempts()) {
-                log.error("Catalog import of {} failed {} times; moving it aside", file.key(),
+                log.error("Catalog import of {} failed {} times; moving it aside", executedKey,
                         properties.maxImportAttempts());
-                moveTo(file.key(), properties.failedPrefix());
+                moveTo(executedKey, properties.failedPrefix());
             }
         } catch (JobInstanceAlreadyCompleteException ex) {
             moveTo(file.key(), properties.processedPrefix());

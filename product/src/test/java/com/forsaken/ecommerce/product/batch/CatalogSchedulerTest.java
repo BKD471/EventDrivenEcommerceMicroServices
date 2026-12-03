@@ -39,8 +39,12 @@ class CatalogSchedulerTest {
             new CatalogScheduler(launcher, explorer, storage, properties, exportJob, importJob, lowStockJob);
 
     private JobExecution execution(final BatchStatus status) {
+        return execution(status, FILE.key());
+    }
+
+    private JobExecution execution(final BatchStatus status, final String key) {
         final JobExecution execution = new JobExecution(new JobInstance(1L, "productImportJob"), 1L,
-                new JobParametersBuilder().toJobParameters());
+                new JobParametersBuilder().addString(CatalogBatchConfig.PARAM_KEY, key).toJobParameters());
         execution.setStatus(status);
         return execution;
     }
@@ -83,6 +87,29 @@ class CatalogSchedulerTest {
         scheduler.importFile(FILE);
 
         verify(storage).move("imports/incoming/a.csv", "imports/failed/a.csv");
+    }
+
+    @Test
+    void recoveredImportMovesOnlyTheFileThatActuallyCompleted() throws Exception {
+        when(launcher.run(eq(importJob), any())).thenReturn(
+                execution(BatchStatus.COMPLETED, "imports/incoming/interrupted.csv"));
+
+        scheduler.importFile(FILE);
+
+        verify(storage).move("imports/incoming/interrupted.csv", "imports/processed/interrupted.csv");
+        verify(storage, never()).move(eq(FILE.key()), any());
+    }
+
+    @Test
+    void recoveredImportExhaustionMovesOnlyTheFileThatActuallyFailed() throws Exception {
+        final JobExecution failed = execution(BatchStatus.FAILED, "imports/incoming/interrupted.csv");
+        when(launcher.run(eq(importJob), any())).thenReturn(failed);
+        when(explorer.getJobExecutions(failed.getJobInstance())).thenReturn(List.of(failed, failed, failed));
+
+        scheduler.importFile(FILE);
+
+        verify(storage).move("imports/incoming/interrupted.csv", "imports/failed/interrupted.csv");
+        verify(storage, never()).move(eq(FILE.key()), any());
     }
 
     @Test

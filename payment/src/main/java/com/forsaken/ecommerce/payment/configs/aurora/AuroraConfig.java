@@ -1,5 +1,6 @@
 package com.forsaken.ecommerce.payment.configs.aurora;
 
+import org.springframework.context.annotation.Profile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -7,6 +8,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import javax.sql.DataSource;
 
+@Profile("!k8s")
 @Configuration
 @RequiredArgsConstructor
 public class AuroraConfig {

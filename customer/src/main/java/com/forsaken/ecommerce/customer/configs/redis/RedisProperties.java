@@ -11,7 +11,7 @@ import org.springframework.validation.annotation.Validated;
  * <p>
  * These properties define cache-related policies such as default
  * time-to-live (TTL) and are intentionally separated from
- * {@code spring.redis.*} infrastructure settings.
+ * {@code spring.data.redis.*} infrastructure settings.
  * <p>
  * The TTL value is applied uniformly to all Redis caches unless
  * overridden by a per-cache configuration.

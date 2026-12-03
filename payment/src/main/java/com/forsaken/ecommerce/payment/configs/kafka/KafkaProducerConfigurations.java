@@ -11,6 +11,7 @@ import org.springframework.kafka.core.ProducerFactory;
 
 import java.util.AbstractMap;
 import java.util.Map;
+import java.util.HashMap;
 
 import static io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG;
 
@@ -19,10 +20,11 @@ import static io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig.SCHE
 public class KafkaProducerConfigurations {
 
     private final KafkaProperties kafkaProperties;
+    private final KafkaClientProperties clientProperties;
 
     @Bean
     public ProducerFactory<String, PaymentConfirmation> producerFactory() {
-        final Map<String, Object> producerConfigPropsMap = Map.ofEntries(
+        final Map<String, Object> producerConfigPropsMap = new HashMap<>(Map.ofEntries(
                 new AbstractMap.SimpleEntry<>
                         (
                                 ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
@@ -56,7 +58,8 @@ public class KafkaProducerConfigurations {
                                 ProducerConfig.RETRIES_CONFIG,
                                 kafkaProperties.retries()
                         )
-        );
+        ));
+        producerConfigPropsMap.putAll(clientProperties.properties());
 
         return new DefaultKafkaProducerFactory<>(producerConfigPropsMap);
     }

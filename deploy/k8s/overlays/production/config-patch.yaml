@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecommerce-config
+data:
+  REDIS_SSL_ENABLED: 'true'
+  KAFKA_SECURITY_PROTOCOL: SASL_SSL
+  SCHEMA_REGISTRY_URL: https://replace-me.schema-registry.internal

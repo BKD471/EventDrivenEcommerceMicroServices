@@ -1,5 +1,6 @@
 package com.forsaken.ecommerce.payment.configs.aurora;
 
+import org.springframework.context.annotation.Profile;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +12,7 @@ import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRespon
 
 import java.util.Map;
 
+@Profile("!k8s")
 @Configuration
 @RequiredArgsConstructor
 public class AwsSecretsConfig {

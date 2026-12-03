@@ -1,0 +1,57 @@
+server:
+  port: 8060
+
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}?sslmode=${DB_SSL_MODE:require}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: 5000
+      validation-timeout: 3000
+      initialization-fail-timeout: 10000
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    database: postgresql
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+  kafka:
+    producer:
+      topicName: payment-topic
+      partitions: ${KAFKA_TOPIC_PARTITIONS:10}
+      replicationFactor: ${KAFKA_REPLICATION_FACTOR:3}
+      minInSyncReplicas: ${KAFKA_MIN_IN_SYNC_REPLICAS:2}
+      ack: all
+      retries: 5
+      compressionType: gzip
+      retryBackOffMs: 200
+      isUncleanElection: false
+      bootstrapServers: ${KAFKA_BOOTSTRAP_SERVERS}
+      keySerializer: org.apache.kafka.common.serialization.StringSerializer
+      valueSerializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      schemaRegistryUrl: ${SCHEMA_REGISTRY_URL}
+  cache:
+    type: redis
+
+app:
+  cache:
+    ttlMinutes: 15
+
+aws:
+
+payment:
+  invoice:
+    batch:
+      notification-url: http://notification-service:8040/api/v1/invoices
+      token: ${INVOICE_BACKFILL_TOKEN}

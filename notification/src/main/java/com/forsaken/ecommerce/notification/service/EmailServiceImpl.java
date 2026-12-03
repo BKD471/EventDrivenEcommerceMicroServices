@@ -13,7 +13,6 @@ import net.sf.jasperreports.engine.JRException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
@@ -45,7 +44,6 @@ public class EmailServiceImpl implements IEmailService {
     private final InvoiceProperties invoiceProperties;
 
     @Override
-    @Async
     public void sendPaymentSuccessEmail(
             final String destinationEmail,
             final String customerName,
@@ -54,7 +52,9 @@ public class EmailServiceImpl implements IEmailService {
             final PaymentMethod paymentMethod,
             final LocalDateTime paymentDate
     ) {
-        sendPaymentInvoice(destinationEmail, customerName, amount, orderReference, paymentMethod, paymentDate);
+        if (!sendPaymentInvoice(destinationEmail, customerName, amount, orderReference, paymentMethod, paymentDate)) {
+            throw new IllegalStateException("Payment email delivery failed for " + orderReference);
+        }
     }
 
     @Override
@@ -137,7 +137,6 @@ public class EmailServiceImpl implements IEmailService {
 
 
     @Override
-    @Async
     public void sendOrderConfirmationEmail(
             final String destinationEmail,
             final String customerName,
@@ -170,6 +169,7 @@ public class EmailServiceImpl implements IEmailService {
             log.info("Order Email successfully sent to {} with template {} ", destinationEmail, templateName);
         } catch (MessagingException | MailException e) {
             log.warn("Cannot send Order Email to {} ", destinationEmail, e);
+            throw new IllegalStateException("Order email delivery failed for " + orderReference, e);
         }
     }
 

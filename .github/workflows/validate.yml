@@ -1,0 +1,36 @@
+name: Build and Kubernetes validation
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Unit and slice tests; package executable services
+        # ApplicationTests require external infrastructure and are a separate deployment gate.
+        run: ./mvnw -B -ntp -Dtest='*Test' -Dsurefire.failIfNoSpecifiedTests=false -Dspring.cloud.config.enabled=false -Deureka.client.enabled=false clean verify
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
+      - name: Verify Boot archives
+        run: python3 scripts/verify-packaging.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/requirements-k8s.txt
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.34.1
+      - name: Render and check deployment contracts without a cluster
+        run: scripts/validate-k8s.sh
+      - name: Build migration image
+        run: docker build -f deploy/k8s/migrations/Dockerfile -t ecommerce/migrations:ci .

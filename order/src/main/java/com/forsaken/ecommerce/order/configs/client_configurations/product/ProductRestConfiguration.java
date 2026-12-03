@@ -22,8 +22,8 @@ public class ProductRestConfiguration {
     @Bean(destroyMethod = "close")
     public CloseableHttpClient productHttpClient() {
         final RequestConfig requestConfig = RequestConfig.custom()
-                .setConnectTimeout(Timeout.ofDays(Math.toIntExact(props.connectTimeout().toMillis())))
-                .setResponseTimeout(Timeout.ofDays(Math.toIntExact(props.readTimeout().toMillis())))
+                .setConnectTimeout(Timeout.ofMilliseconds(props.connectTimeout().toMillis()))
+                .setResponseTimeout(Timeout.ofMilliseconds(props.readTimeout().toMillis()))
                 .build();
         return HttpClients.custom()
                 .setDefaultRequestConfig(requestConfig)

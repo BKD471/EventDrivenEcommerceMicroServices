@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ecommerce
+  namespace: ecommerce-production
+spec:
+  ingressClassName: replace-with-installed-ingress-class
+  tls:
+  - hosts:
+    - shop.example.com
+    secretName: ecommerce-tls
+  rules:
+  - host: shop.example.com
+    http:
+      paths:
+      - path: /api/v1
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 8222

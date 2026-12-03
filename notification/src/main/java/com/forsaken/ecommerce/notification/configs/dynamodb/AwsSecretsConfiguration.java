@@ -1,7 +1,7 @@
 package com.forsaken.ecommerce.notification.configs.dynamodb;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -16,13 +16,11 @@ import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRespon
 import java.util.Map;
 
 @Configuration
-@RequiredArgsConstructor
 public class AwsSecretsConfiguration {
 
-    private final SecretsManagerProperties secretsManagerProperties;
-
     @Bean
-    public AwsCredentialsProperties awsCredentialsProperties() {
+    @Profile("!k8s")
+    public AwsCredentialsProperties awsCredentialsProperties(final SecretsManagerProperties secretsManagerProperties) {
         final String secretName = secretsManagerProperties.secretName();
         final Region region = Region.AP_SOUTH_1;
         final SecretsManagerClient client = SecretsManagerClient.builder()

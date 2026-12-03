@@ -1,0 +1,20 @@
+server:
+  port: 8090
+
+spring:
+  cache:
+    type: redis
+
+app:
+  cache:
+    ttlMinutes: 15
+
+aws:
+  dynamodb:
+    tableName: ${CUSTOMER_TABLE_NAME}
+
+general:
+  configurations:
+    maxPageSize: 50
+    defaultPageSize: 5
+    defaultPageNumber: 1

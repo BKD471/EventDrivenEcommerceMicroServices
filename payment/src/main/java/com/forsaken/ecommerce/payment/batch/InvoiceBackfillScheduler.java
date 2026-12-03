@@ -40,7 +40,7 @@ public class InvoiceBackfillScheduler {
                 return;
             }
             jobLauncher.run(invoiceBackfillJob, new JobParametersBuilder()
-                    .addLong("runAt", System.currentTimeMillis())
+                    .addLong("runAt", java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.HOURS).toEpochMilli())
                     .toJobParameters());
         } catch (Exception ex) {
             log.error("Invoice job={} could not be launched", invoiceBackfillJob.getName(), ex);
