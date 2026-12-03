@@ -14,10 +14,8 @@ if [[ "$environment" == production && "$tag" =~ ^(latest|dev|release-required)$ 
   echo 'Production requires a unique release tag, such as a Git commit SHA.' >&2
   exit 2
 fi
-render_dir="$(mktemp -d "$root_dir/deploy/k8s/.render-migrations.XXXXXX")"
-trap 'rm -rf "$render_dir"' EXIT
-{
-  printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nnamespace: ecommerce-%s\nresources:\n  - ../migrations\nimages:\n' "$environment"
-  printf '  - name: ecommerce/migrations\n    newName: %s/migrations\n    newTag: %s\n' "$registry" "$tag"
-} > "$render_dir/kustomization.yaml"
-kubectl kustomize "$render_dir"
+chart_dir="$root_dir/deploy/helm/ecommerce-migrations"
+values_file="$chart_dir/values.yaml"
+[[ "$environment" != production ]] || values_file="$chart_dir/values-production.yaml"
+exec helm template ecommerce-migrations "$chart_dir" --namespace "ecommerce-$environment" \
+  --values "$values_file" --set-string "image.registry=$registry" --set-string "image.tag=$tag"

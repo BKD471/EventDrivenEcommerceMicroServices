@@ -13,7 +13,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import org.springframework.batch.core.configuration.annotation.StepScope;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 /** Restartable daily payment summary job: one item per day, each day regenerated in its own transaction. */
 @Configuration
@@ -22,17 +27,26 @@ public class ReportBatchConfig {
     public static final String DAILY_SUMMARY_JOB = "dailyPaymentSummaryJob";
 
     @Bean
+    @StepScope
+    public DayWindowReader reportDayReader(final ReportBatchProperties properties,
+                                         @Value("#{jobParameters['runAt']}") final Long runAt) {
+        final LocalDate reportDate = Instant.ofEpochMilli(runAt).atZone(ZoneOffset.UTC).toLocalDate();
+        return new DayWindowReader(properties.lookbackDays(), () -> reportDate);
+    }
+
+    @Bean
     public Job dailyPaymentSummaryJob(
             final JobRepository jobRepository,
             final PlatformTransactionManager transactionManager,
             final PaymentReportService reportService,
             final ReportBatchProperties properties,
-            final MeterRegistry meterRegistry
+            final MeterRegistry meterRegistry,
+            final DayWindowReader reportDayReader
     ) {
         final ItemWriter<LocalDate> writer = chunk -> chunk.getItems().forEach(reportService::summarizeDay);
         final Step step = new StepBuilder(DAILY_SUMMARY_JOB + "Step", jobRepository)
                 .<LocalDate, LocalDate>chunk(properties.chunkSize(), transactionManager)
-                .reader(new DayWindowReader(properties.lookbackDays(), LocalDate::now))
+                .reader(reportDayReader)
                 .writer(writer)
                 .faultTolerant()
                 .retry(TransientDataAccessException.class)

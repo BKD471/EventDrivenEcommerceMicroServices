@@ -27,10 +27,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r scripts/requirements-k8s.txt
-      - uses: azure/setup-kubectl@v4
+      - uses: azure/setup-helm@v4
         with:
-          version: v1.34.1
-      - name: Render and check deployment contracts without a cluster
+          version: v3.19.4
+      - name: Lint, package and validate Helm charts
         run: scripts/validate-k8s.sh
       - name: Build migration image
         run: docker build -f deploy/k8s/migrations/Dockerfile -t ecommerce/migrations:ci .

@@ -15,9 +15,7 @@
 **/.aws
 work
 outputs
-deploy/k8s/overlays/.render.*
 .venv
-deploy/k8s/.render-migrations.*
 **/*.local.env
 **/kubeconfig*
 **/.kube

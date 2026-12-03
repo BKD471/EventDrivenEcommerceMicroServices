@@ -1,0 +1,87 @@
+{{- if not (has .Values.environment (list "dev" "production")) }}
+{{- fail "environment must be dev or production" }}
+{{- end }}
+{{- $tag := required "image.tag is required" .Values.image.tag | toString }}
+{{- if and (eq .Values.environment "production") (has $tag (list "latest" "dev" "release-required")) }}
+{{- fail "Set image.tag to a unique production release tag" }}
+{{- end }}
+{{- $registry := required "image.registry is required" .Values.image.registry | trimSuffix "/" }}
+{{- range $db := list "order" "payment" "product" }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-{{ $db }}
+  namespace: {{ $.Release.Namespace | quote }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+  labels: &labels
+    app.kubernetes.io/part-of: ecommerce
+    app.kubernetes.io/name: migrate-{{ $db }}
+    app.kubernetes.io/component: migration
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+spec:
+  backoffLimit: {{ $.Values.backoffLimit }}
+  activeDeadlineSeconds: {{ $.Values.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: {{ printf "%s/migrations:%s" $registry $tag | quote }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          envFrom:
+            - secretRef:
+                name: {{ required (printf "database.secrets.%s is required" $db) (index $.Values.database.secrets $db) | quote }}
+          env:
+            - name: MIGRATION_SERVICE
+              value: {{ $db | quote }}
+            - name: DB_SSL_MODE
+              value: {{ $.Values.database.sslMode | quote }}
+            {{- if $.Values.database.caConfigMap }}
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Duser.home=/var/run/db-tls"
+            {{- end }}
+          resources:
+            {{- toYaml $.Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if $.Values.database.caConfigMap }}
+            - name: database-ca
+              mountPath: /var/run/db-tls/.postgresql
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        {{- with $.Values.database.caConfigMap }}
+        - name: database-ca
+          configMap:
+            name: {{ . | quote }}
+            items:
+              - key: root.crt
+                path: root.crt
+        {{- end }}
+{{- end }}

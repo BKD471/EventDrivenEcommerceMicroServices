@@ -1,6 +1,6 @@
-# Kubernetes implementation and validation record
+# Historical validation of the initial Kubernetes implementation
 
-Recorded on 2026-12-03. Use the [deployment guide](kubernetes.md) for configuration values, commands and operational procedures.
+This record describes commit `a9e3281`, before Helm replaced Kustomize. See the [current Helm validation record](helm-validation.md). Recorded on 2026-12-03. Use the [deployment guide](kubernetes.md) for configuration values, commands and operational procedures.
 
 The repository now includes Kubernetes packaging, deployment manifests, environment configuration, explicit database migration Jobs and runtime changes needed for Pod restarts and multiple replicas. The existing local development workflow remains available. A production cluster and its external dependencies have not been provisioned or deployed by this work.
 

@@ -2,6 +2,7 @@
 """Render manifests offline and check deployment contracts. Does not contact Kubernetes."""
 from pathlib import Path
 import subprocess
+import tempfile
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +48,32 @@ for environment in ("dev", "production"):
         require(not env.get("AWS_ACCESS_KEY_ID"), f"{name}: permanent AWS credentials in manifest")
     print(f"{environment}: validated {len(objects)} resources, seven private application deployments")
 
-migrations = list(yaml.safe_load_all(subprocess.check_output(
-    ["kubectl", "kustomize", str(ROOT / "deploy/k8s/migrations")], text=True)))
-require(len(migrations) == 3 and all(obj["kind"] == "Job" for obj in migrations), "Expected three migration Jobs")
-print("Migrations: three separately rendered Jobs; no cluster contacted.")
+    reports = {obj["metadata"]["name"]: obj["spec"] for obj in objects if obj["kind"] == "CronJob"}
+    require(set(reports) == {"order-daily-report", "payment-daily-report"}, "Missing report schedules")
+    for module in ("order", "payment"):
+        schedule = reports[f"{module}-daily-report"]
+        job = schedule["jobTemplate"]["spec"]
+        worker = job["template"]["spec"]
+        api_env = {e["name"]: e.get("value") for e in deployments[f"{module}-service"]["spec"]["template"]["spec"]["containers"][0]["env"]}
+        require(api_env.get(f"{module.upper()}_REPORT_BATCH_ENABLED") == "false", "Embedded and external schedules overlap")
+        require(schedule["concurrencyPolicy"] == "Forbid" and schedule["timeZone"] == "Etc/UTC", "Invalid schedule policy")
+        require(worker["restartPolicy"] == "Never" and job["backoffLimit"] == 0, "Unexpected worker retry")
+        require(worker["containers"][0]["args"] == ["--daily-report"], "Wrong report entrypoint")
+
+    migrations = list(yaml.safe_load_all(subprocess.check_output(
+        [str(ROOT / "scripts/render-migrations.sh"), environment, "example.invalid/ecommerce", "validation-123"], text=True)))
+    require({j["metadata"]["name"] for j in migrations} == {"migrate-order", "migrate-payment", "migrate-product"}, "Expected three schema migrations")
+    for job in migrations:
+        require(job["kind"] == "Job" and job["metadata"]["annotations"]["helm.sh/hook"] == "pre-install,pre-upgrade",
+                "Migrations must finish before installation or upgrade")
+        require(job["spec"]["template"]["spec"]["containers"][0]["image"] == "example.invalid/ecommerce/migrations:validation-123", "Wrong migration image")
+
+with tempfile.TemporaryDirectory() as output:
+    for chart in (ROOT / "deploy/helm").iterdir():
+        if not chart.is_dir():
+            continue
+        subprocess.run(["helm", "lint", "--strict", str(chart)], check=True)
+        subprocess.run(["helm", "lint", "--strict", str(chart), "-f", str(chart / "values-production.yaml"),
+                        "--set-string", "image.tag=validation-123"], check=True)
+        subprocess.run(["helm", "package", str(chart), "--destination", output], check=True)
+print("Both Helm charts passed lint, packaging and deployment contract checks.")

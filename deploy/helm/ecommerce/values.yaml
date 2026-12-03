@@ -1,0 +1,144 @@
+# One application release per namespace. Service names are also Spring DNS contracts.
+environment: dev
+image:
+  registry: ecommerce
+  tag: dev
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+secrets:
+  shared: ecommerce-secrets
+# Optional PostgreSQL trust anchor for SQL services and daily report workers.
+database:
+  caConfigMap: ""
+monitoringNamespace: monitoring
+ingress:
+  enabled: false
+  host: ""
+  tlsSecret: ""
+  className: ""
+  controllerNamespace: ""
+  annotations: {}
+
+# Reporting workers share the service images. Each schedule is evaluated in UTC.
+reports:
+  enabled: true
+  suspend: false
+  order:
+    schedule: "30 0 * * *"
+  payment:
+    schedule: "30 0 * * *"
+
+# Shared defaults; a services entry can override individual settings.
+workloadDefaults:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: 1000m, memory: 1Gi}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  serviceAccountAnnotations: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 65
+  pdb:
+    enabled: false
+    maxUnavailable: 1
+
+# ConfigMap entries are public to namespace readers. Supply credentials via existing Secrets.
+config:
+  OIDC_AUDIENCE: ecommerce-api
+  OIDC_ISSUER_URI: https://identity.example.invalid/realms/ecommerce
+  AWS_REGION: ap-south-1
+  REDIS_HOST: replace-me.redis.internal
+  REDIS_PORT: '6379'
+  REDIS_SSL_ENABLED: 'false'
+  KAFKA_BOOTSTRAP_SERVERS: replace-me.kafka.internal:9092
+  KAFKA_SECURITY_PROTOCOL: PLAINTEXT
+  KAFKA_SASL_MECHANISM: PLAIN
+  SCHEMA_REGISTRY_URL: http://replace-me.schema-registry.internal:8081
+  MAIL_HOST: replace-me.smtp.internal
+  MAIL_PORT: '587'
+  MAIL_AUTH: 'true'
+  MAIL_STARTTLS_ENABLED: 'true'
+  MAIL_FROM: noreply@example.com
+  INVOICE_PUBLIC_BASE_URL: https://shop.example.com/api/v1
+  CUSTOMER_TABLE_NAME: Customer
+  NOTIFICATION_TABLE_NAME: Notification
+  PRODUCT_IMAGES_BUCKET: replace-me-product-images
+  INVOICE_BUCKET: replace-me-invoices
+  DLQ_BUCKET: replace-me-notification-dlq
+  DB_SSL_MODE: require
+  DB_POOL_MAX_SIZE: '10'
+  DB_POOL_MIN_IDLE: '2'
+
+services:
+  config-server:
+    module: config-server
+    port: 8888
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  api-gateway:
+    module: api-gateway
+    port: 8222
+  customer-service:
+    module: customer
+    port: 8090
+    sharedSecretKeys:
+      REDIS_USERNAME: optional
+      REDIS_PASSWORD: optional
+  product-service:
+    module: product
+    port: 8050
+    databaseSecret: product-db
+    sharedSecretKeys:
+      REDIS_USERNAME: optional
+      REDIS_PASSWORD: optional
+      ORDER_SERVICE_PASSWORD: required
+  order-service:
+    module: order
+    port: 8070
+    databaseSecret: order-db
+    sharedSecretKeys:
+      REDIS_USERNAME: optional
+      REDIS_PASSWORD: optional
+      ORDER_SERVICE_PASSWORD: required
+      KAFKA_SASL_JAAS_CONFIG: optional
+      SCHEMA_REGISTRY_BASIC_AUTH_USER_INFO: optional
+  payment-service:
+    module: payment
+    port: 8060
+    databaseSecret: payment-db
+    sharedSecretKeys:
+      REDIS_USERNAME: optional
+      REDIS_PASSWORD: optional
+      ORDER_SERVICE_PASSWORD: required
+      INVOICE_BACKFILL_TOKEN: required
+      KAFKA_SASL_JAAS_CONFIG: optional
+      SCHEMA_REGISTRY_BASIC_AUTH_USER_INFO: optional
+  notification-service:
+    module: notification
+    port: 8040
+    resources:
+      requests:
+        cpu: 250m
+        memory: 768Mi
+      limits:
+        cpu: 1000m
+        memory: 1536Mi
+    sharedSecretKeys:
+      REDIS_USERNAME: optional
+      REDIS_PASSWORD: optional
+      INVOICE_BACKFILL_TOKEN: required
+      MAIL_USERNAME: optional
+      MAIL_PASSWORD: optional
+      KAFKA_SASL_JAAS_CONFIG: optional
+      SCHEMA_REGISTRY_BASIC_AUTH_USER_INFO: optional

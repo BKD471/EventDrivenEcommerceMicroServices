@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ecommerce
+  namespace: argocd
+spec:
+  project: replace-with-app-project
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-production
+  sources:
+    - repoURL: &repo https://example.invalid/team/ecommerce.git
+      targetRevision: &revision replace-with-git-commit
+      path: deploy/helm/ecommerce-migrations
+      helm:
+        releaseName: ecommerce
+        valueFiles: [values-production.yaml]
+        valuesObject:
+          image: &image
+            registry: registry.example.invalid/team/ecommerce
+            tag: replace-with-immutable-image-tag
+    - repoURL: *repo
+      targetRevision: *revision
+      path: deploy/helm/ecommerce
+      helm:
+        releaseName: ecommerce
+        valueFiles: [values-production.yaml]
+        valuesObject:
+          image: *image
+  # A platform operator starts a full sync after namespace and secrets are ready.

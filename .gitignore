@@ -30,8 +30,5 @@ logs/
 .env
 .env.*
 *.local.env
-deploy/k8s/overlays/.render.*/
 !*.env.example
-deploy/k8s/migrations/.render.*/
 .venv/
-deploy/k8s/.render-migrations.*/
