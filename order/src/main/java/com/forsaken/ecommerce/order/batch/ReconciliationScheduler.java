@@ -69,7 +69,7 @@ public class ReconciliationScheduler {
                 return;
             }
             jobLauncher.run(job, new JobParametersBuilder()
-                    .addLong("runAt", System.currentTimeMillis())
+                    .addLong("runAt", java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toEpochMilli())
                     .toJobParameters());
         } catch (Exception ex) {
             log.error("Reconciliation job={} could not be launched", job.getName(), ex);

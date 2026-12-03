@@ -23,6 +23,7 @@ import java.util.Map;
 public class KafkaProducerConfigurations {
 
     private final KafkaProperties kafkaProperties;
+    private final KafkaClientProperties clientProperties;
 
     @Bean
     public ObjectMapper objectMapper() {
@@ -34,7 +35,7 @@ public class KafkaProducerConfigurations {
 
     @Bean
     public ProducerFactory<String, SpecificRecordBase> producerFactory() {
-        final Map<String, Object> config = new HashMap<>();
+        final Map<String, Object> config = new HashMap<>(clientProperties.properties());
 
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.bootstrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);

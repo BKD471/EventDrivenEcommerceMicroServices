@@ -4,4 +4,23 @@ spring:
   profiles:
     active: dev
   config:
-    import: optional:configserver:http://localhost:8888   # from which location we need to fetch our configurations
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}   # from which location we need to fetch our configurations
+---
+spring:
+  config:
+    activate:
+      on-profile: k8s
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+server:
+  shutdown: graceful
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

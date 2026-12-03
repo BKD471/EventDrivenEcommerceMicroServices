@@ -1,4 +1,6 @@
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   profiles:
     active: native
   application:
@@ -12,10 +14,12 @@ management:
   endpoints:
     web:
       exposure:
-        include: '*'
+        include: health,info,prometheus
   endpoint:
     health:
-      show-details: always
+      probes:
+        enabled: true
+      show-details: never
 
 eureka:
   client:
@@ -26,3 +30,4 @@ eureka:
 
 server:
   port: 8888
+  shutdown: graceful

@@ -28,7 +28,7 @@ import java.util.Map;
 
 import static com.forsaken.ecommerce.notification.models.EmailTemplates.ORDER_CONFIRMATION;
 import static com.forsaken.ecommerce.notification.models.EmailTemplates.PAYMENT_CONFIRMATION;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -240,27 +240,13 @@ class EmailServiceImplTest {
         verify(mailSender).send(mimeMessage);
     }
 
-    /**
-     * Verifies that a failure during invoice PDF generation does not
-     * cause the payment success email flow to throw an exception.
-     *
-     * <p>
-     * This test ensures that:
-     * <ul>
-     *     <li>PDF generation errors are handled gracefully.</li>
-     *     <li>No attempt is made to send an email when invoice generation fails.</li>
-     *     <li>The method does not propagate the exception to the caller.</li>
-     * </ul>
-     * </p>
-     *
-     * @throws Exception if test setup fails
-     */
+    /** Delivery failures must reach the consumer so Kafka retries remain possible. */
     @Test
-    void sendPaymentSuccessEmail_shouldNotThrowWhenPdfFails() throws Exception {
+    void sendPaymentSuccessEmail_shouldPropagatePdfFailure() throws Exception {
         when(invoiceService.generateInvoicePdf(any()))
                 .thenThrow(new JRException("PDF error"));
 
-        assertDoesNotThrow(() ->
+        assertThrows(IllegalStateException.class, () ->
                 emailService.sendPaymentSuccessEmail(
                         "fail@example.com",
                         "Fail",
@@ -274,20 +260,7 @@ class EmailServiceImplTest {
         verify(mailSender, never()).send(any(MimeMessage.class));
     }
 
-    /**
-     * Verifies that SMTP or mail-sending failures do not propagate exceptions
-     * to the caller when sending an order confirmation email.
-     *
-     * <p>
-     * This test simulates a mail transport failure and ensures:
-     * <ul>
-     *     <li>The email template is still processed correctly.</li>
-     *     <li>The {@link EmailServiceImpl} handles {@link org.springframework.mail.MailException}
-     *         gracefully.</li>
-     *     <li>No exception is thrown back to the caller.</li>
-     * </ul>
-     * </p>
-     */
+    /** Delivery failures must reach the consumer so Kafka retries remain possible. */
     @Test
     void sendOrderConfirmationEmail_shouldHandleMailException() {
         // Given
@@ -301,7 +274,7 @@ class EmailServiceImplTest {
                 .send(any(MimeMessage.class));
 
         // When -> Then
-        assertDoesNotThrow(() ->
+        assertThrows(IllegalStateException.class, () ->
                 emailService.sendOrderConfirmationEmail(
                         "error@example.com",
                         "Err",
@@ -312,22 +285,9 @@ class EmailServiceImplTest {
         );
     }
 
-    /**
-     * Verifies that invalid input errors thrown by the S3 service
-     * (for example, invalid invoice identifiers) are handled gracefully.
-     *
-     * <p>
-     * This test ensures that:
-     * <ul>
-     *     <li>{@link IllegalArgumentException}s from {@link IS3Service}
-     *         do not propagate beyond the email service.</li>
-     *     <li>No email is sent when invoice upload fails.</li>
-     *     <li>The failure does not break asynchronous execution.</li>
-     * </ul>
-     * </p>
-     */
+    /** Delivery failures must reach the consumer so Kafka retries remain possible. */
     @Test
-    void shouldHandleIllegalArgumentExceptionFromS3Gracefully() throws Exception {
+    void shouldPropagateIllegalArgumentExceptionFromS3() throws Exception {
         // given
         when(invoiceService.generateInvoicePdf(any()))
                 .thenReturn("PDF".getBytes());
@@ -337,7 +297,7 @@ class EmailServiceImplTest {
                 .uploadInvoice(any(), any());
 
         // when + then
-        assertDoesNotThrow(() ->
+        assertThrows(IllegalStateException.class, () ->
                 emailService.sendPaymentSuccessEmail(
                         "user@test.com",
                         "John Doe",
@@ -404,7 +364,7 @@ class EmailServiceImplTest {
                 .uploadInvoice(any(), any());
 
         // When -> Then
-        assertDoesNotThrow(() ->
+        assertThrows(IllegalStateException.class, () ->
                 emailService.sendPaymentSuccessEmail(
                         "user@test.com",
                         "John Doe",

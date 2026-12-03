@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(PaymentControllerImpl.class)
 @Import(ServiceSecurityConfiguration.class)
-@TestPropertySource(properties = "ORDER_SERVICE_PASSWORD=test-secret")
+@TestPropertySource(properties = {"ORDER_SERVICE_PASSWORD=test-secret", "batch.metadata.purge.enabled=false"})
 class PaymentServiceSecurityTest {
 
     private static final String AUTHORIZATION = "Basic " + Base64.getEncoder()
@@ -32,6 +32,9 @@ class PaymentServiceSecurityTest {
 
     @MockBean
     private IPaymentService paymentService;
+
+    @MockBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
 
     @Test
     void confirmationRequiresOrderServiceCredentials() throws Exception {

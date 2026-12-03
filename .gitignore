@@ -25,3 +25,10 @@ target/
 
 *.log
 logs/
+
+# Local cluster configuration and credentials
+.env
+.env.*
+*.local.env
+!*.env.example
+.venv/

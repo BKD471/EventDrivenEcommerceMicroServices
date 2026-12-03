@@ -35,7 +35,7 @@ public class ReportScheduler {
                 return;
             }
             jobLauncher.run(dailyPaymentSummaryJob, new JobParametersBuilder()
-                    .addLong("runAt", System.currentTimeMillis())
+                    .addLong("runAt", java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toEpochMilli())
                     .toJobParameters());
         } catch (Exception ex) {
             log.error("Report job={} could not be launched", dailyPaymentSummaryJob.getName(), ex);

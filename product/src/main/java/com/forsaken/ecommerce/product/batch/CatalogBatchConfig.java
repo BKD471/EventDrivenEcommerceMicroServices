@@ -60,42 +60,14 @@ public class CatalogBatchConfig {
             final CatalogBatchProperties properties,
             final MeterRegistry meterRegistry
     ) {
-        final FlatFileItemWriter<String> writer = new FlatFileItemWriter<>();
-        writer.setName("productExportWriter");
-        writer.setLineAggregator(new PassThroughLineAggregator<>());
-        writer.setHeaderCallback(out -> out.write(ProductCsv.HEADER));
-
-        final StepExecutionListener bindFile = new StepExecutionListener() {
-            @Override
-            public void beforeStep(final StepExecution step) {
-                writer.setResource(new FileSystemResource(step.getJobParameters().getString(PARAM_FILE)));
-            }
-        };
-        final Step export = new StepBuilder(EXPORT_JOB + "WriteStep", jobRepository)
-                .<Product, String>chunk(properties.chunkSize(), transactionManager)
-                .reader(new KeysetItemReader<>("export.last.read.id",
-                        (afterId, size) -> productRepository.findPageAfterId(afterId, PageRequest.of(0, size)),
-                        Product::getId, properties.chunkSize()))
-                .processor(ProductCsv::format)
-                .writer(writer)
-                .faultTolerant()
-                .retry(TransientDataAccessException.class)
-                .retryLimit(properties.retryLimit())
-                .listener(bindFile)
+        // A restart regenerates the complete file before publishing the same S3 key. No checkpoint
+        // refers to a file owned by a dead Pod, and a failed upload never commits a partial export.
+        final Tasklet export = new CatalogExportTasklet(productRepository, storage, properties.chunkSize());
+        final Step step = new StepBuilder(EXPORT_JOB + "ExportStep", jobRepository)
+                .tasklet(export, transactionManager)
                 .listener(new CatalogStepListener(EXPORT_JOB, meterRegistry))
                 .build();
-
-        final Tasklet upload = (contribution, chunkContext) -> {
-            final var parameters = chunkContext.getStepContext().getStepExecution().getJobParameters();
-            final Path file = Path.of(parameters.getString(PARAM_FILE));
-            storage.upload(parameters.getString(PARAM_UPLOAD_KEY), file);
-            Files.deleteIfExists(file);
-            return RepeatStatus.FINISHED;
-        };
-        final Step uploadStep = new StepBuilder(EXPORT_JOB + "UploadStep", jobRepository)
-                .tasklet(upload, transactionManager)
-                .build();
-        return new JobBuilder(EXPORT_JOB, jobRepository).start(export).next(uploadStep).build();
+        return new JobBuilder(EXPORT_JOB, jobRepository).start(step).build();
     }
 
     @Bean

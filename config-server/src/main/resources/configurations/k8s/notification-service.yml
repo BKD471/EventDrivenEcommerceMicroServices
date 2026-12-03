@@ -1,0 +1,71 @@
+server:
+  port: 8040
+
+spring:
+  kafka:
+    properties:
+      otel:
+        propagation: b3
+    consumer:
+      paymentTopicName: payment-topic
+      paymentGroupId: paymentGroup
+      orderTopicName: order-topic
+      orderGroupId: orderGroup
+      maxPollIntervalMs: 900000
+      maxPollRecords: 1
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+      offSetReset: earliest
+      keyDeSerializer: org.apache.kafka.common.serialization.StringDeserializer
+      valueDeSerializer: io.confluent.kafka.serializers.KafkaAvroDeserializer
+      schemaRegistryUrl: ${SCHEMA_REGISTRY_URL}
+      timeZone: UTC
+    dlq:
+      paymentDlqTopicName: payment-notifications-dlq
+      orderDlqTopicName: order-notifications-dlq
+      groupId: notification-dlq
+      partitions: ${KAFKA_TOPIC_PARTITIONS:10}
+      replicas: ${KAFKA_REPLICATION_FACTOR:3}
+      maxRetries: 3
+      backOffInterval: 2000
+      multiplier: 2.0
+      maxInterval: 15000
+      concurrency: 3
+      ack: MANUAL
+      missingTopicsFatal: false
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail.smtp.auth: ${MAIL_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS_ENABLED:true}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS_ENABLED:true}
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 5000
+
+invoice:
+  backfill:
+    token: ${INVOICE_BACKFILL_TOKEN}
+  downloadUrl: ${INVOICE_PUBLIC_BASE_URL}
+  senderEmailAddress: ${MAIL_FROM}
+  jasperTemplatePath: reports/invoice_template.jrxml
+  companyLogoPath: /reports/accenture-logo.png
+  userLogoPath: /reports/icon-user.png
+  emailLogoPath: /reports/icon-email.png
+  amountLogoPath: /reports/icon-amount.png
+  paymentLogoPath: /reports/icon-payment.png
+  calendarLogoPath: /reports/icon-calendar.png
+
+aws:
+  s3:
+    bucketName: ${INVOICE_BUCKET}
+    expiration: 30  # Pre-signed URL expiration (in minutes).
+    dlq:
+      bucket: ${DLQ_BUCKET}
+      paymentPrefix: payment-dlq
+      orderPrefix: order-dlq
+  dynamodb:
+    tableName: ${NOTIFICATION_TABLE_NAME}

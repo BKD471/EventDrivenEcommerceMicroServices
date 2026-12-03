@@ -1,5 +1,6 @@
 package com.forsaken.ecommerce.product.configs.aurora;
 
+import org.springframework.context.annotation.Profile;
 import lombok.RequiredArgsConstructor;
 import org.flywaydb.core.Flyway;
 import org.springframework.context.annotation.Configuration;
@@ -8,6 +9,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import javax.sql.DataSource;
 
+@Profile("!k8s")
 @Configuration
 @RequiredArgsConstructor
 public class AuroraConfigurations {

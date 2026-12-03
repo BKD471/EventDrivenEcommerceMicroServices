@@ -65,7 +65,7 @@ class KafkaProducerConfigurationsTest {
 
     @BeforeEach
     void setUp() {
-        configuration = new KafkaProducerConfigurations(kafkaProperties);
+        configuration = new KafkaProducerConfigurations(kafkaProperties, new KafkaClientProperties(java.util.Map.of()));
     }
 
     /**

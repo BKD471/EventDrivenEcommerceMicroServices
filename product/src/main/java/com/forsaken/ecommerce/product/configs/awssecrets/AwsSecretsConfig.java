@@ -1,5 +1,6 @@
 package com.forsaken.ecommerce.product.configs.awssecrets;
 
+import org.springframework.context.annotation.Profile;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forsaken.ecommerce.product.configs.aurora.AwsDbCredentials;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRespon
 
 import java.util.Map;
 
+@Profile("!k8s")
 @Configuration
 @RequiredArgsConstructor
 public class AwsSecretsConfig {

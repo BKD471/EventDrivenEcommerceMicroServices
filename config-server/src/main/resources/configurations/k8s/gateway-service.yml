@@ -1,0 +1,33 @@
+server:
+  port: 8222
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI}
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 5000
+        response-timeout: 15s
+      routes:
+        - id: customer-service
+          uri: http://customer-service:8090
+          predicates:
+            - Path=/api/v1/customers/**
+        - id: product-service
+          uri: http://product-service:8050
+          predicates:
+            - Path=/api/v1/products/**
+        - id: payment-service
+          uri: http://payment-service:8060
+          predicates:
+            - Path=/api/v1/payments/**
+        - id: order-service
+          uri: http://order-service:8070
+          predicates:
+            - Path=/api/v1/orders/**,/api/v1/order-lines/**
+      discovery:
+        locator:
+          enabled: false
