@@ -1,30 +1,40 @@
-# Deploying with Argo CD
+# Independent service deployment with Argo CD
 
-Use one Argo CD Application for the seven ecommerce services, scheduled reports and three database migrations. Its two Git sources select the application and migration charts at the same reviewed commit. Argo CD renders the charts with Helm and owns synchronization and deployment history. For environments using the Helm CLI, the release order is the migration chart followed by the application chart. Choose one controller for each namespace. [Argo CD Helm integration](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/)
+Use one Argo CD Application per service. Each selects its own chart path, Git commit, image tag and environment values. Argo CD renders Helm templates and manages synchronization/history; it does not create the Helm CLI release history. Choose one manager for each set of resources. Use Git changes and Argo CD sync for an Argo-managed service, rather than `helm upgrade` or `helm rollback`. [Argo CD Helm integration](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/)
 
-## Configure the Application
+The [example manifest](../deploy/gitops/application.example.yaml) contains seven separate Application documents. Order owns its migration and report within its Application; updating Order's pin does not update the other six pins. There is no multi-source umbrella Application.
 
-1. Create and label the destination namespace as described in the [deployment guide](kubernetes.md). Provision the three database Secrets, application credentials, workload identities and registry access in that namespace. The first migration needs working database endpoints and credentials before workloads are applied.
-2. Copy [application.example.yaml](../deploy/gitops/application.example.yaml) into your environment configuration. Set the Argo CD namespace, AppProject, destination, Git URL, full commit SHA, image registry and immutable release tag. The YAML anchors keep the two charts on the same commit and images on the same release. The AppProject must permit these Git and cluster destinations.
-3. Supply your application configuration as a reviewed Helm values file in the source repository or via the application chart's `valuesObject`. Replace the sample hosts, bucket names, OIDC settings and other environment placeholders. For different migration database owners, set `database.secrets.order`, `.payment` and `.product` in the migration source. For PostgreSQL certificate verification set `database.sslMode: verify-full` and `database.caConfigMap` to a ConfigMap with a `root.crt` entry. Configure certificate trust in the application separately. The migration root CA is public certificate material. Database passwords belong in the referenced Secrets.
-4. Register the edited Application and start a **full sync**. The example uses manual sync so an operator chooses when the database steps start. The Argo CD installation must support `spec.sources` and Helm `valuesObject`. [Multiple sources](https://argo-cd.readthedocs.io/en/stable/user-guide/multiple_sources/)
+## Configure the Applications
+
+1. Create and label the workload namespace as described in the [deployment guide](kubernetes.md). Provision the database Secrets, shared application credentials, any CA ConfigMaps, workload identities and registry access. Migration hooks need these external resources before the first sync.
+2. Copy the example into your environment repository. Set each Application's Argo CD namespace, AppProject, destination, Git URL, full commit SHA, registry and immutable image tag. Set compatible migration image tags for Product, Order and Payment. Pins are deliberately separate; promote only the service being released.
+3. Add the real service configuration through a reviewed site values file in that source revision or `helm.valuesObject`. Replace endpoint, bucket and OIDC placeholders. For separate database owners set `migration.databaseSecret`; for certificate verification set `config.DB_SSL_MODE: verify-full` and `database.caConfigMap` to a pre-existing ConfigMap containing `root.crt`. Credentials remain in Secrets.
+4. Register the Applications, sync Config Server first, and wait until it is healthy. Then perform a full sync for each consumer. The example uses manual sync, so creating these Application objects does not launch the database migrations immediately. The Argo CD installation must support Helm `valuesObject`.
 
 ```sh
-kubectl --context "$ARGO_CONTEXT" apply -f application.yaml
-argocd app diff ecommerce
-argocd app sync ecommerce
-argocd app wait ecommerce --sync --health --timeout 1800
+kubectl --context "$ARGO_CONTEXT" apply -f applications.yaml
+argocd app diff config-server
+argocd app sync config-server
+argocd app wait config-server --sync --health --timeout 900
+argocd app diff order-service
+argocd app sync order-service
+argocd app wait order-service --sync --health --timeout 1800
 ```
+
+Continue with the other service names in the ownership table in the deployment guide. Make downstream services ready before serving checkout traffic. These are separate Applications: a sync wave inside one Application does not establish readiness ordering across all seven. Bootstrap that dependency explicitly or use a separately configured and tested orchestration mechanism.
+
+The example keeps each Application name equal to `helm.releaseName`. If adding environment suffixes for multiple environments managed by one Argo CD instance, change both consistently and retain the fixed Kubernetes Service names within separate workload namespaces. This avoids differences between the Helm instance label and Argo CD's default instance label. [Release name and tracking labels](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/#helm-release-name)
 
 ## Migration ordering and recovery
 
-The same three Jobs carry Helm `pre-install,pre-upgrade` hooks. Argo CD maps these annotations to its **PreSync** phase. During a full sync, each Job runs Flyway against its own database, then the workload phase can start after all Jobs succeed. The ordering comes from the hook phase, independent of the order of sources in the Application. Selective sync skips hooks, so use full sync for releases. Keep the charts on compatible Helm annotations when adding hooks. Argo CD ignores Helm hooks when native Argo CD hooks are also defined. [Hook mapping](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/) · [Sync phases](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/)
+Each SQL service's `pre-install,pre-upgrade` Helm Job maps to Argo CD's PreSync phase. Its database migration must succeed before that Application applies its workloads. Full sync executes the hook; selective sync skips hooks. Argo CD treats installs/upgrades as sync operations, so a later full sync may run the migration again; Flyway validates history and applies only outstanding versions. Do not mix native Argo hook annotations into these templates without reviewing the mapping. [Hook mapping](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/#helm-hooks) · [Sync phases](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/)
 
-Migration Jobs use fixed names and `before-hook-creation` so the next run can use the new immutable Job spec. The previous attempt remains available for logs until it is replaced. A sync may migrate one database before a different database fails. Inspect the Job and database history, resolve the failure, and run a full sync again. Flyway validates history and applies outstanding versions. Archive the previous attempt's logs before retrying. Existing databases need a reviewed baseline as described in the deployment guide.
+Jobs use fixed names and `before-hook-creation`, leaving an attempt available for logs until the next one replaces it. An Order migration failure blocks Order's new workload sync, while other Applications retain their own state. Archive logs, inspect the database history, fix the cause and perform another full sync for Order. Existing databases need the reviewed baseline described in the deployment guide.
 
 ```sh
-kubectl --context "$WORKLOAD_CONTEXT" -n ecommerce-production get jobs -l app.kubernetes.io/component=migration
 kubectl --context "$WORKLOAD_CONTEXT" -n ecommerce-production logs job/migrate-order
+argocd app diff order-service
+argocd app sync order-service
 ```
 
-A failed PreSync blocks the new application rollout and leaves any completed SQL changes in place. Use backward-compatible migrations while the previous application can still be serving. Recover an application revision through a reviewed Git change and a full sync. Preserve forward database history and use the database recovery procedure where data restoration is needed.
+Recover application code/configuration through a reviewed Git change to that service's previous compatible pins and a full sync. This can rerun PreSync against the earlier migration image; verify that image understands the current Flyway history, or retain a compatible forward migration image pin. A rollback does not undo schema/data changes. Use backward-compatible database changes and preserve migration history. Shared API/event contracts, Config Server and external dependencies still require compatibility across service versions.

@@ -1,0 +1,6 @@
+dependencies:
+- name: ecommerce-library
+  repository: file://../../../deploy/helm/ecommerce-library
+  version: 0.1.0
+digest: sha256:3eefc3a1030be12f54c24beb8e5e6ee47fb5dc6f829c8c32b90a97697db84f9b
+generated: "2026-12-05T19:33:44.293861+05:30"

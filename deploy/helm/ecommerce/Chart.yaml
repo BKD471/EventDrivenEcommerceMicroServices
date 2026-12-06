@@ -1,6 +1,0 @@
-apiVersion: v2
-name: ecommerce
-description: E-commerce application services and cluster networking
-type: application
-version: 0.1.0
-kubeVersion: ">=1.27.0-0"

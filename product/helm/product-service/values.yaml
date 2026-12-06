@@ -1,0 +1,83 @@
+# This chart owns one service release. Credentials come from existing Secrets.
+# Migration image/secret blanks inherit the application image tag/registry and DB Secret.
+environment: dev
+image:
+  registry: ecommerce
+  tag: dev
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+secrets:
+  shared: ecommerce-secrets
+database:
+  caConfigMap: ''
+monitoringNamespace: monitoring
+config:
+  OIDC_AUDIENCE: ecommerce-api
+  OIDC_ISSUER_URI: https://identity.example.invalid/realms/ecommerce
+  AWS_REGION: ap-south-1
+  REDIS_HOST: replace-me.redis.internal
+  REDIS_PORT: '6379'
+  REDIS_SSL_ENABLED: 'false'
+  KAFKA_BOOTSTRAP_SERVERS: replace-me.kafka.internal:9092
+  KAFKA_SECURITY_PROTOCOL: PLAINTEXT
+  KAFKA_SASL_MECHANISM: PLAIN
+  SCHEMA_REGISTRY_URL: http://replace-me.schema-registry.internal:8081
+  MAIL_HOST: replace-me.smtp.internal
+  MAIL_PORT: '587'
+  MAIL_AUTH: 'true'
+  MAIL_STARTTLS_ENABLED: 'true'
+  MAIL_FROM: noreply@example.com
+  INVOICE_PUBLIC_BASE_URL: https://shop.example.com/api/v1
+  CUSTOMER_TABLE_NAME: Customer
+  NOTIFICATION_TABLE_NAME: Notification
+  PRODUCT_IMAGES_BUCKET: replace-me-product-images
+  INVOICE_BUCKET: replace-me-invoices
+  DLQ_BUCKET: replace-me-notification-dlq
+  DB_SSL_MODE: require
+  DB_POOL_MAX_SIZE: '10'
+  DB_POOL_MIN_IDLE: '2'
+service:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  serviceAccountAnnotations: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 65
+  pdb:
+    enabled: false
+    maxUnavailable: 1
+  module: product
+  port: 8050
+  databaseSecret: product-db
+  sharedSecretKeys:
+    REDIS_USERNAME: optional
+    REDIS_PASSWORD: optional
+    ORDER_SERVICE_PASSWORD: required
+  name: product-service
+migration:
+  enabled: true
+  databaseSecret: ''
+  image:
+    registry: ''
+    tag: ''
+    pullPolicy: IfNotPresent
+  activeDeadlineSeconds: 600
+  backoffLimit: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi

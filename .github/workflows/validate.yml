@@ -30,7 +30,7 @@ jobs:
       - uses: azure/setup-helm@v4
         with:
           version: v3.19.4
-      - name: Lint, package and validate Helm charts
+      - name: Validate seven independent Helm releases across dev, test and production
         run: scripts/validate-k8s.sh
       - name: Build migration image
         run: docker build -f deploy/k8s/migrations/Dockerfile -t ecommerce/migrations:ci .

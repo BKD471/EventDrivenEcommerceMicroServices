@@ -1,0 +1,10 @@
+apiVersion: v2
+name: config-server
+description: Independently released config-server application
+type: application
+version: 0.1.0
+kubeVersion: '>=1.27.0-0'
+dependencies:
+- name: ecommerce-library
+  version: 0.1.0
+  repository: file://../../../deploy/helm/ecommerce-library

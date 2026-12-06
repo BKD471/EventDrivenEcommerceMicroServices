@@ -1,30 +1,180 @@
+# Seven independently pinned Applications; no umbrella release.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: ecommerce
+  name: config-server
   namespace: argocd
 spec:
   project: replace-with-app-project
   destination:
     server: https://kubernetes.default.svc
     namespace: ecommerce-production
-  sources:
-    - repoURL: &repo https://example.invalid/team/ecommerce.git
-      targetRevision: &revision replace-with-git-commit
-      path: deploy/helm/ecommerce-migrations
-      helm:
-        releaseName: ecommerce
-        valueFiles: [values-production.yaml]
-        valuesObject:
-          image: &image
+  source:
+    repoURL: https://example.invalid/team/ecommerce.git
+    targetRevision: replace-with-config-server-git-commit
+    path: config-server/helm/config-server
+    helm:
+      releaseName: config-server
+      valueFiles: [environments/production/values.yaml]
+      valuesObject:
+        image:
+          registry: registry.example.invalid/team/ecommerce
+          tag: replace-with-config-server-image-tag
+  # Supply real endpoint/site values before sync. Secrets/CA exist externally.
+  # Manual full sync: bootstrap config-server first, then each consumer.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: api-gateway
+  namespace: argocd
+spec:
+  project: replace-with-app-project
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-production
+  source:
+    repoURL: https://example.invalid/team/ecommerce.git
+    targetRevision: replace-with-api-gateway-git-commit
+    path: api-gateway/helm/api-gateway
+    helm:
+      releaseName: api-gateway
+      valueFiles: [environments/production/values.yaml]
+      valuesObject:
+        image:
+          registry: registry.example.invalid/team/ecommerce
+          tag: replace-with-api-gateway-image-tag
+  # Supply real endpoint/site values before sync. Secrets/CA exist externally.
+  # Manual full sync: bootstrap config-server first, then each consumer.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: customer-service
+  namespace: argocd
+spec:
+  project: replace-with-app-project
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-production
+  source:
+    repoURL: https://example.invalid/team/ecommerce.git
+    targetRevision: replace-with-customer-git-commit
+    path: customer/helm/customer-service
+    helm:
+      releaseName: customer-service
+      valueFiles: [environments/production/values.yaml]
+      valuesObject:
+        image:
+          registry: registry.example.invalid/team/ecommerce
+          tag: replace-with-customer-image-tag
+  # Supply real endpoint/site values before sync. Secrets/CA exist externally.
+  # Manual full sync: bootstrap config-server first, then each consumer.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: product-service
+  namespace: argocd
+spec:
+  project: replace-with-app-project
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-production
+  source:
+    repoURL: https://example.invalid/team/ecommerce.git
+    targetRevision: replace-with-product-git-commit
+    path: product/helm/product-service
+    helm:
+      releaseName: product-service
+      valueFiles: [environments/production/values.yaml]
+      valuesObject:
+        image:
+          registry: registry.example.invalid/team/ecommerce
+          tag: replace-with-product-image-tag
+        migration:
+          image:
             registry: registry.example.invalid/team/ecommerce
-            tag: replace-with-immutable-image-tag
-    - repoURL: *repo
-      targetRevision: *revision
-      path: deploy/helm/ecommerce
-      helm:
-        releaseName: ecommerce
-        valueFiles: [values-production.yaml]
-        valuesObject:
-          image: *image
-  # A platform operator starts a full sync after namespace and secrets are ready.
+            tag: replace-with-compatible-migration-image-tag
+  # Supply real endpoint/site values before sync. Secrets/CA exist externally.
+  # Manual full sync: bootstrap config-server first, then each consumer.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: order-service
+  namespace: argocd
+spec:
+  project: replace-with-app-project
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-production
+  source:
+    repoURL: https://example.invalid/team/ecommerce.git
+    targetRevision: replace-with-order-git-commit
+    path: order/helm/order-service
+    helm:
+      releaseName: order-service
+      valueFiles: [environments/production/values.yaml]
+      valuesObject:
+        image:
+          registry: registry.example.invalid/team/ecommerce
+          tag: replace-with-order-image-tag
+        migration:
+          image:
+            registry: registry.example.invalid/team/ecommerce
+            tag: replace-with-compatible-migration-image-tag
+  # Supply real endpoint/site values before sync. Secrets/CA exist externally.
+  # Manual full sync: bootstrap config-server first, then each consumer.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payment-service
+  namespace: argocd
+spec:
+  project: replace-with-app-project
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-production
+  source:
+    repoURL: https://example.invalid/team/ecommerce.git
+    targetRevision: replace-with-payment-git-commit
+    path: payment/helm/payment-service
+    helm:
+      releaseName: payment-service
+      valueFiles: [environments/production/values.yaml]
+      valuesObject:
+        image:
+          registry: registry.example.invalid/team/ecommerce
+          tag: replace-with-payment-image-tag
+        migration:
+          image:
+            registry: registry.example.invalid/team/ecommerce
+            tag: replace-with-compatible-migration-image-tag
+  # Supply real endpoint/site values before sync. Secrets/CA exist externally.
+  # Manual full sync: bootstrap config-server first, then each consumer.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: notification-service
+  namespace: argocd
+spec:
+  project: replace-with-app-project
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-production
+  source:
+    repoURL: https://example.invalid/team/ecommerce.git
+    targetRevision: replace-with-notification-git-commit
+    path: notification/helm/notification-service
+    helm:
+      releaseName: notification-service
+      valueFiles: [environments/production/values.yaml]
+      valuesObject:
+        image:
+          registry: registry.example.invalid/team/ecommerce
+          tag: replace-with-notification-image-tag
+  # Supply real endpoint/site values before sync. Secrets/CA exist externally.
+  # Manual full sync: bootstrap config-server first, then each consumer.
