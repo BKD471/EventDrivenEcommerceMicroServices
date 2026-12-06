@@ -1,7 +1,0 @@
-environment: production
-image:
-  tag: release-required
-config:
-  REDIS_SSL_ENABLED: "true"
-  KAFKA_SECURITY_PROTOCOL: SASL_SSL
-  SCHEMA_REGISTRY_URL: https://replace-me.schema-registry.internal

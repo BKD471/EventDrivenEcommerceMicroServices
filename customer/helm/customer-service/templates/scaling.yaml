@@ -1,0 +1,1 @@
+{{- include "ecommerce.v1.scaling" . }}

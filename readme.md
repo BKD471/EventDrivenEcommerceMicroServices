@@ -2,7 +2,7 @@
 
 ## Kubernetes support
 
-A separate `k8s` profile, executable container images, Helm application and migration charts, independently scheduled daily report CronJobs, and runtime recovery improvements are available. See [deployment and configuration guide](docs/kubernetes.md) and [Helm validation record](docs/helm-validation.md), and [GitOps deployment](docs/helm-gitops.md). The default local `dev` profile and Compose infrastructure remain available.
+A separate `k8s` profile, executable container images, seven service-owned Helm charts with independent upgrades/rollbacks, service-scoped migration hooks and daily report CronJobs, and runtime recovery improvements are available. See [deployment and configuration guide](docs/kubernetes.md) and [Helm validation record](docs/helm-validation.md), and [GitOps deployment](docs/helm-gitops.md). The default local `dev` profile and Compose infrastructure remain available.
 
 
 🚧 **Status: Under Active Development** 🚧
