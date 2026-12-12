@@ -75,3 +75,7 @@ These links point to checked-in test definitions and assertions. They document e
 3. **Deployment and measurements:** deploy the system and measure checkout latency, outbox backlog age and recovery duration with the workload and environment documented.
 
 These are future milestones, not completed results. The current portfolio evidence is the implementation, its failure-handling paths and the linked tests.
+
+## Database-backed verification
+
+See [PostgreSQL outbox verification](postgres-outbox-verification.md) for the reproducible Testcontainers suite covering row locking, eligibility, rollback and uniqueness. Test definitions are not a claim of a successful run; consult the linked pull-request checks or local Surefire reports for execution evidence.
