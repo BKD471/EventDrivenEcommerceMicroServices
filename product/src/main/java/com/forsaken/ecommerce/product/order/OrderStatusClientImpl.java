@@ -3,9 +3,12 @@ package com.forsaken.ecommerce.product.order;
 import com.forsaken.ecommerce.common.responses.ApiResponse;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -20,10 +23,17 @@ public class OrderStatusClientImpl implements IOrderStatusClient {
 
     public OrderStatusClientImpl(
             final RestTemplateBuilder builder,
-            final ReservationOrderClientProperties properties
+            final ReservationOrderClientProperties properties,
+            final Environment environment
     ) {
         this.properties = properties;
-        this.restTemplate = builder
+        RestTemplateBuilder authenticatedBuilder = builder;
+        if (environment.acceptsProfiles(Profiles.of("k8s"))) {
+            String password = environment.getRequiredProperty("ORDER_SERVICE_PASSWORD");
+            Assert.hasText(password, "ORDER_SERVICE_PASSWORD must be configured");
+            authenticatedBuilder = builder.basicAuthentication("order-service", password);
+        }
+        this.restTemplate = authenticatedBuilder
                 .setConnectTimeout(properties.connectTimeout())
                 .setReadTimeout(properties.readTimeout())
                 .build();

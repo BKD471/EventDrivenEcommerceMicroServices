@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AssignMessage name="AM-BackendRequest" enabled="true" continueOnError="false">
+  <Remove><Headers/><QueryParams/><Payload/></Remove>
+  <Set>
+    <Headers>
+      <Header name="Authorization">{partner.authorization}</Header>
+      <Header name="Accept">application/json</Header>
+      <Header name="X-Correlation-Id">{messageid}</Header>
+    </Headers>
+    <QueryParams>
+      <QueryParam name="signedUrl">false</QueryParam>
+      <QueryParam name="page">{partner.page}</QueryParam>
+      <QueryParam name="size">{partner.size}</QueryParam>
+    </QueryParams>
+  </Set>
+  <IgnoreUnresolvedVariables>false</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" type="request"/>
+</AssignMessage>

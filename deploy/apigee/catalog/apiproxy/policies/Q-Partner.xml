@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Quota name="Q-Partner" enabled="true" continueOnError="false" type="rollingwindow">
+  <Identifier ref="partner.quotaBucket"/>
+  <Distributed>true</Distributed>
+  <Synchronous>true</Synchronous>
+  <UseQuotaConfigInAPIProduct stepName="VAK-Partner">
+    <DefaultConfig><Allow>1</Allow><Interval>1</Interval><TimeUnit>minute</TimeUnit></DefaultConfig>
+  </UseQuotaConfigInAPIProduct>
+</Quota>

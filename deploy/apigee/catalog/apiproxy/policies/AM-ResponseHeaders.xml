@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AssignMessage name="AM-ResponseHeaders" enabled="true" continueOnError="false">
+  <Remove><Headers><Header name="Set-Cookie"/><Header name="Server"/><Header name="X-Powered-By"/></Headers></Remove>
+  <Set><Headers>
+    <Header name="X-Correlation-Id">{messageid}</Header>
+    <Header name="Cache-Control">no-store</Header>
+    <Header name="X-Content-Type-Options">nosniff</Header>
+  </Headers></Set>
+  <IgnoreUnresolvedVariables>false</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" type="response"/>
+</AssignMessage>

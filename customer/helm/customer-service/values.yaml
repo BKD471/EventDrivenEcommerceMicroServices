@@ -59,6 +59,7 @@ service:
   module: customer
   port: 8090
   sharedSecretKeys:
+    ORDER_SERVICE_PASSWORD: required
     REDIS_USERNAME: optional
     REDIS_PASSWORD: optional
   name: customer-service

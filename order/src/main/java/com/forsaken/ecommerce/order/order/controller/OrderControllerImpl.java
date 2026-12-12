@@ -11,6 +11,7 @@ import com.forsaken.ecommerce.order.order.dto.OrderResponse;
 import com.forsaken.ecommerce.order.order.model.OrderSagaStatus;
 import com.forsaken.ecommerce.order.order.service.IOrderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +26,7 @@ public class OrderControllerImpl implements IOrderController {
     private final IOrderService orderService;
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin') or (hasAuthority('SCOPE_orders:write') and @apiAccess.owns(authentication, #p0.customerId()))")
     public ResponseEntity<ApiResponse<Integer>> createOrder(final OrderRequest request)
             throws ExecutionException, InterruptedException, CustomerNotFoundExceptions,
             BusinessException, PaymentFailedExceptions, ProductNotFoundExceptions {
@@ -39,6 +41,7 @@ public class OrderControllerImpl implements IOrderController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin')")
     public ResponseEntity<ApiResponse<PagedResponse<OrderResponse>>> findAll(
             final Integer page,
             final Integer size
@@ -54,6 +57,7 @@ public class OrderControllerImpl implements IOrderController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin') or (hasAuthority('SCOPE_orders:read') and @apiAccess.owns(authentication, #p0))")
     public ResponseEntity<ApiResponse<PagedResponse<OrderResponse>>> findAllOrdersByCustomerId(
             final String customerId,
             final LocalDateTime fromDate,
@@ -72,6 +76,7 @@ public class OrderControllerImpl implements IOrderController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin') or (hasAuthority('SCOPE_orders:read') and @orderOwnership.ownsId(authentication, #p0))")
     public ResponseEntity<ApiResponse<OrderResponse>> findById(final Integer orderId) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(
@@ -84,6 +89,7 @@ public class OrderControllerImpl implements IOrderController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin') or hasRole('ORDER_SERVICE')")
     public ResponseEntity<ApiResponse<OrderSagaStatus>> findSagaStatusByReference(final String reference) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(

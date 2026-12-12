@@ -5,6 +5,13 @@
 A separate `k8s` profile, executable container images, seven service-owned Helm charts with independent upgrades/rollbacks, service-scoped migration hooks and daily report CronJobs, and runtime recovery improvements are available. See [deployment and configuration guide](docs/kubernetes.md) and [Helm validation record](docs/helm-validation.md), and [GitOps deployment](docs/helm-gitops.md). The default local `dev` profile and Compose infrastructure remain available.
 
 
+## API access controls and optional Apigee demonstration
+
+The Kubernetes API uses a method/path allowlist, JWT scopes and backend customer/order ownership checks. Internal Saga commands and administrative/report APIs stay outside the public gateway. Tokens need the documented issuer/audience and scopes; customer operations also need a trusted `customer_id` claim. See the [access-control contract and upgrade notes](docs/api-security.md).
+
+The optional [Apigee partner catalog example](docs/apigee.md) adds reviewable proxy policies, application/product quotas and separate proxy packaging for enterprise API-management practice. It does not require Apigee for local application development or provision a paid organization. Local source checks and managed-platform verification are reported separately in that guide.
+
+
 🚧 **Status: Under Active Development** 🚧
 
 This repository contains a **Java and Spring Boot e-commerce backend** with customer, product, order, payment and
@@ -12,7 +19,7 @@ notification services. It combines **synchronous HTTP Saga orchestration** with 
 payment outbox publication and scheduled recovery/reconciliation.
 
 The project is currently **under development**, and features, APIs, and configurations may change. Cloud deployment
-and CI/CD are planned.
+is planned. GitHub Actions builds/tests the services and validates the Helm charts; automated cloud deployment remains planned.
 
 **Start here:** [Engineering case study](docs/engineering-case-study.md) — architecture, three implementation choices,
 their trade-offs and links to existing failure-scenario tests.
@@ -35,8 +42,8 @@ Key goals:
 - Integration with third-party services
 - Support for multiple data formats (JSON, Avro, etc.)
 - Avro Schema Evolution Support
-- Rate limiting and throttling
-- CI/CD pipelines for automated testing and deployment (Planned)
+- Consumer quotas in the optional Apigee catalog demonstration; default gateway throttling remains planned
+- GitHub Actions for automated tests and Helm validation; cloud deployment automation remains planned
 - Cloud deployment (Planned for AWS)
 - Security best practices (OAuth2, JWT, encryption)
 - Error handling and retries
@@ -65,7 +72,7 @@ Key goals:
 - **API Gateway** for routing requests
 - **Monitoring & Logging** with Prometheus, Grafana, and Zipkin
 - **Containerization** with Docker
-- **CI/CD** pipelines (planned)
+- **CI** with GitHub Actions; automated cloud deployment remains planned
 - **Unit & Integration Testing** with JUnit 5 and Mockito
 - **Documentation** with Swagger/OpenAPI
 - **Cloud Deployment** (AWS planned)
@@ -76,7 +83,7 @@ Key goals:
 - **Saga Pattern** for managing distributed order transactions
 - **Spring Batch** jobs for chunked, restartable saga recovery, compensation retries, payment outbox maintenance, product reservation cleanup nightly cross-service reconciliation, daily payment/sales reports and product catalog import/export with low-stock alerts, invoice backfill and data-retention purges
 - **API Versioning** for backward compatibility
-- **Rate Limiting & Throttling** at the API Gateway
+- **Consumer quotas** in the optional Apigee catalog proxy; no default Spring gateway rate limiter
 - **Health Checks & Alerts** for proactive monitoring
 
 ### High-Level Flow
@@ -271,7 +278,7 @@ side effects must support equivalent idempotent authorization/cancellation seman
 - **Saga Pattern**
 - **OAuth2 / JWT**
 - **Circuit Breaker Patterns**
-- **Rate Limiting & Throttling**
+- **Optional Apigee quota policy example** (managed-platform validation pending)
 - **Error Handling & Retries**
 - **Database per Service**
 

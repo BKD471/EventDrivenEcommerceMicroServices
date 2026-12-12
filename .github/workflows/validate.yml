@@ -1,4 +1,4 @@
-name: Build and Kubernetes validation
+name: Build, API security and Kubernetes validation
 on:
   pull_request:
   push:
@@ -26,6 +26,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate optional Apigee policies and reproducible bundle
+        # Offline source tests do not replace verification in an Apigee organization.
+        run: scripts/apigee/validate.sh
       - run: python -m pip install -r scripts/requirements-k8s.txt
       - uses: azure/setup-helm@v4
         with:
@@ -34,3 +40,13 @@ jobs:
         run: scripts/validate-k8s.sh
       - name: Build migration image
         run: docker build -f deploy/k8s/migrations/Dockerfile -t ecommerce/migrations:ci .
+      - name: Upload test reports and optional proxy example
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-reports
+          retention-days: 14
+          path: |
+            **/target/surefire-reports/TEST-*.xml
+            target/apigee/partner-catalog.zip
+            target/apigee/partner-catalog.zip.sha256

@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
+import org.springframework.util.StringUtils;
 
 @Configuration
 @Profile("k8s")
@@ -20,8 +21,11 @@ public class GatewayJwtConfiguration {
         NimbusReactiveJwtDecoder decoder = NimbusReactiveJwtDecoder.withIssuerLocation(issuer).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(issuer),
-                jwt -> jwt.getAudience().contains(audience) ? OAuth2TokenValidatorResult.success()
-                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Incorrect audience", null))));
+                jwt -> jwt.getAudience() != null && jwt.getAudience().contains(audience)
+                        && jwt.getExpiresAt() != null && StringUtils.hasText(jwt.getSubject())
+                        ? OAuth2TokenValidatorResult.success()
+                        : OAuth2TokenValidatorResult.failure(new OAuth2Error(
+                                "invalid_token", "Token requires the API audience, expiration and subject", null))));
         return decoder;
     }
 }

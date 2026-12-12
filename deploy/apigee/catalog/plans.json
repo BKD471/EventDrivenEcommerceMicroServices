@@ -1,0 +1,11 @@
+{
+  "proxy": "partner-catalog",
+  "products": [
+    {"name": "catalog-starter", "displayName": "Catalog Starter", "quota": "10", "quotaInterval": "1", "quotaTimeUnit": "minute"},
+    {"name": "catalog-partner", "displayName": "Catalog Partner", "quota": "100", "quotaInterval": "1", "quotaTimeUnit": "minute"}
+  ],
+  "apps": [
+    {"name": "catalog-starter-demo", "apiProducts": ["catalog-starter"], "attributes": [{"name": "quota_id", "value": "catalog-starter-demo"}]},
+    {"name": "catalog-partner-demo", "apiProducts": ["catalog-partner"], "attributes": [{"name": "quota_id", "value": "catalog-partner-demo"}]}
+  ]
+}

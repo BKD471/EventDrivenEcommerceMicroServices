@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AssignMessage name="AM-Fault" enabled="true" continueOnError="false">
+  <Remove><Headers/><Payload/></Remove>
+  <Set>
+    <StatusCode>{partner.status}</StatusCode><ReasonPhrase>Request rejected</ReasonPhrase>
+    <Headers>
+      <Header name="X-Correlation-Id">{messageid}</Header>
+      <Header name="Cache-Control">no-store</Header>
+      <Header name="X-Content-Type-Options">nosniff</Header>
+    </Headers>
+    <Payload contentType="application/json">{partner.errorBody}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>false</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" type="response"/>
+</AssignMessage>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RaiseFault name="RF-RejectRequest" enabled="true" continueOnError="false">
+  <FaultResponse>
+    <Set><StatusCode>{partner.status}</StatusCode><ReasonPhrase>Request rejected</ReasonPhrase></Set>
+  </FaultResponse>
+  <IgnoreUnresolvedVariables>false</IgnoreUnresolvedVariables>
+</RaiseFault>
