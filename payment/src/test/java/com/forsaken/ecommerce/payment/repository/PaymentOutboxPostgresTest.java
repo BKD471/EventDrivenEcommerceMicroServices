@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -48,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PaymentOutboxPostgresTest {
 
-    @TestConfiguration(proxyBeanMethods = false)
+    @Configuration(proxyBeanMethods = false)
     @EntityScan(basePackageClasses = PaymentOutboxEvent.class)
     @EnableJpaRepositories(basePackageClasses = IPaymentOutboxRepository.class)
     static class JpaConfiguration {
@@ -135,7 +135,8 @@ class PaymentOutboxPostgresTest {
         }
 
         // Neither publisher changed the status; both rows become eligible again after commit.
-        assertThat(transactions.execute(status -> ready(10))).containsExactly("first", "second");
+        List<String> afterRelease = transactions.execute(status -> ready(10));
+        assertThat(afterRelease).containsExactly("first", "second");
     }
 
     @Test
@@ -145,7 +146,8 @@ class PaymentOutboxPostgresTest {
             status.setRollbackOnly();
         });
 
-        assertThat(transactions.execute(status -> ready(10))).isEmpty();
+        List<String> selected = transactions.execute(status -> ready(10));
+        assertThat(selected).isEmpty();
     }
 
     @Test
@@ -155,7 +157,8 @@ class PaymentOutboxPostgresTest {
         assertThatThrownBy(() -> insert("same-order"))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        assertThat(transactions.execute(status -> ready(10))).containsExactly("same-order");
+        List<String> selected = transactions.execute(status -> ready(10));
+        assertThat(selected).containsExactly("same-order");
     }
 
     private void insert(String reference) {
