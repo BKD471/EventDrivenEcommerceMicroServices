@@ -16,8 +16,9 @@ import java.util.Date;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GatewayJwtConfigurationTest {
-    @Test void signedTokenAcceptedAndWrongAudienceRejected() throws Exception {
+    @Test void signedTokensMustMatchIdentityAndLifetimeContract() throws Exception {
         var key = new RSAKeyGenerator(2048).keyID("test").generate();
+        var otherKey = new RSAKeyGenerator(2048).keyID("test").generate();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         String issuer = "http://127.0.0.1:" + server.getAddress().getPort();
         server.createContext("/", exchange -> {
@@ -26,18 +27,35 @@ class GatewayJwtConfigurationTest {
                     : "{\"issuer\":\"" + issuer + "\",\"jwks_uri\":\"" + issuer + "/jwks\"}";
             byte[] data = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, data.length); exchange.getResponseBody().write(data); exchange.close();
+            exchange.sendResponseHeaders(200, data.length);
+            exchange.getResponseBody().write(data);
+            exchange.close();
         });
         server.start();
         try {
             var decoder = new GatewayJwtConfiguration().jwtDecoder(issuer, "ecommerce-api");
-            for (String audience : new String[]{"ecommerce-api", "another-api"}) {
-                var token = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(),
-                        new JWTClaimsSet.Builder().issuer(issuer).subject("customer").audience(audience)
-                                .expirationTime(Date.from(Instant.now().plusSeconds(60))).build());
-                token.sign(new RSASSASigner(key));
-                if (audience.equals("ecommerce-api")) assertEquals("customer", decoder.decode(token.serialize()).block().getSubject());
-                else assertThrows(RuntimeException.class, () -> decoder.decode(token.serialize()).block());
+            for (String scenario : new String[]{"valid", "wrong-audience", "missing-audience",
+                    "wrong-issuer", "expired", "not-yet-valid", "missing-expiry", "missing-subject",
+                    "wrong-signature"}) {
+                var claims = new JWTClaimsSet.Builder().issuer(issuer).subject("customer")
+                        .audience("ecommerce-api")
+                        .expirationTime(Date.from(Instant.now().plusSeconds(300)));
+                switch (scenario) {
+                    case "wrong-audience" -> claims.audience("another-api");
+                    case "missing-audience" -> claims.claim("aud", null);
+                    case "wrong-issuer" -> claims.issuer("https://untrusted.example.invalid");
+                    case "expired" -> claims.expirationTime(Date.from(Instant.now().minusSeconds(300)));
+                    case "not-yet-valid" -> claims.notBeforeTime(Date.from(Instant.now().plusSeconds(240)));
+                    case "missing-expiry" -> claims.expirationTime(null);
+                    case "missing-subject" -> claims.subject(null);
+                }
+                var token = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(), claims.build());
+                token.sign(new RSASSASigner(scenario.equals("wrong-signature") ? otherKey : key));
+                if (scenario.equals("valid")) {
+                    assertEquals("customer", decoder.decode(token.serialize()).block().getSubject());
+                } else {
+                    assertThrows(RuntimeException.class, () -> decoder.decode(token.serialize()).block(), scenario);
+                }
             }
         } finally { server.stop(0); }
     }

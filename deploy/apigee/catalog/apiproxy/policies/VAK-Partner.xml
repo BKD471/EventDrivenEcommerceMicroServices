@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VerifyAPIKey name="VAK-Partner" enabled="true" continueOnError="false">
+  <APIKey ref="request.header.x-api-key"/>
+</VerifyAPIKey>

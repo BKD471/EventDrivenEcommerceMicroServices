@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VerifyJWT name="VJWT-Access" enabled="true" continueOnError="false">
+  <Algorithm>RS256</Algorithm>
+  <PublicKey><JWKS uri="__OIDC_JWKS_URI__"/></PublicKey>
+  <Issuer>__OIDC_ISSUER_URI__</Issuer>
+  <Audience>__OIDC_AUDIENCE__</Audience>
+  <RequiredClaims>sub,iss,aud,exp,scope</RequiredClaims>
+  <TimeAllowance>30s</TimeAllowance>
+  <IgnoreUnresolvedVariables>false</IgnoreUnresolvedVariables>
+</VerifyJWT>

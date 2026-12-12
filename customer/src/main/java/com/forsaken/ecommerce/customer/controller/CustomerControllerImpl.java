@@ -8,6 +8,7 @@ import com.forsaken.ecommerce.customer.dto.CustomerRequest;
 import com.forsaken.ecommerce.customer.dto.CustomerResponse;
 import com.forsaken.ecommerce.customer.service.ICustomerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +23,7 @@ public class CustomerControllerImpl implements ICustomerController {
     private final ICustomerService customerService;
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin')")
     public ResponseEntity<ApiResponse<String>> createCustomer(final CustomerRequest request) throws CustomerNotFoundExceptions {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(
@@ -34,6 +36,7 @@ public class CustomerControllerImpl implements ICustomerController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin') or (hasAuthority('SCOPE_customers:write') and @apiAccess.owns(authentication, #p0.id()))")
     public ResponseEntity<ApiResponse<String>> updateCustomer(final CustomerRequest request) throws CustomerNotFoundExceptions {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(
@@ -46,6 +49,7 @@ public class CustomerControllerImpl implements ICustomerController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin')")
     public ResponseEntity<ApiResponse<PagedResponse<CustomerResponse>>> findAll(
             final Integer page,
             final String cursorCustomerId
@@ -65,6 +69,7 @@ public class CustomerControllerImpl implements ICustomerController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin') or (hasAuthority('SCOPE_customers:read') and @apiAccess.owns(authentication, #p0))")
     public ResponseEntity<ApiResponse<Boolean>> existsById(final String customerId) {
         final boolean exists = customerService.existsById(customerId);
         final String message = exists ? "Customer " + customerId + " exists" : "Customer " + customerId + " not found";
@@ -81,6 +86,7 @@ public class CustomerControllerImpl implements ICustomerController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin') or hasRole('ORDER_SERVICE') or (hasAuthority('SCOPE_customers:read') and @apiAccess.owns(authentication, #p0))")
     public ResponseEntity<ApiResponse<CustomerResponse>> findById(final String customerId) throws CustomerNotFoundExceptions {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(
@@ -93,6 +99,7 @@ public class CustomerControllerImpl implements ICustomerController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin')")
     public ResponseEntity<ApiResponse<CustomerResponse>> findByEmail(final String customerEmail) throws CustomerNotFoundExceptions {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(
@@ -105,6 +112,7 @@ public class CustomerControllerImpl implements ICustomerController {
     }
 
     @Override
+    @PreAuthorize("hasAuthority('SCOPE_ecommerce:admin')")
     public ResponseEntity<ApiResponse<String>> delete(final String customerId) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(

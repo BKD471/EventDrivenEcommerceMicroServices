@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<APIProxy name="partner-catalog">
+  <DisplayName>Partner Catalog</DisplayName>
+  <Description>Optional read-only catalog API with application quotas and external OIDC.</Description>
+  <Policies>
+    <Policy>JS-RequestGuard</Policy><Policy>RF-RejectRequest</Policy>
+    <Policy>VAK-Partner</Policy><Policy>VJWT-Access</Policy><Policy>JS-Authorize</Policy>
+    <Policy>Q-Partner</Policy><Policy>AM-BackendRequest</Policy>
+    <Policy>AM-ResponseHeaders</Policy><Policy>JS-NormalizeFault</Policy><Policy>AM-Fault</Policy>
+  </Policies>
+  <ProxyEndpoints><ProxyEndpoint>default</ProxyEndpoint></ProxyEndpoints>
+  <Resources>
+    <Resource>jsc://request-guard.js</Resource><Resource>jsc://authorize.js</Resource>
+    <Resource>jsc://normalize-fault.js</Resource>
+  </Resources>
+  <TargetEndpoints><TargetEndpoint>gateway</TargetEndpoint></TargetEndpoints>
+</APIProxy>

@@ -1,0 +1,6 @@
+{
+  "gateway_origin": "https://gateway.example.invalid",
+  "oidc_issuer_uri": "https://identity.example.invalid/realms/ecommerce",
+  "oidc_jwks_uri": "https://identity.example.invalid/realms/ecommerce/protocol/openid-connect/certs",
+  "oidc_audience": "ecommerce-api"
+}

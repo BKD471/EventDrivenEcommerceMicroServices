@@ -32,11 +32,10 @@ Independent releases isolate Kubernetes changes. They do not remove runtime depe
 flowchart LR
     Client --> HTTPS[HTTPS ingress]
     subgraph Kubernetes
-      HTTPS --> Gateway[API gateway: JWT validation]
+      HTTPS --> Gateway[API gateway: scopes and route allowlist]
       Gateway --> Customer
       Gateway --> Product
       Gateway --> Order
-      Gateway --> Payment
       Order --> Customer
       Order --> Product
       Order --> Payment
@@ -66,7 +65,7 @@ flowchart LR
 - Config Server remains to minimize changes. Its native `k8s` configuration is baked into the image. Config changes require a new image/restart; Kubernetes does not automatically refresh running Spring environments.
 - Aurora/PostgreSQL, DynamoDB, S3, Kafka, Schema Registry, Redis, SMTP and OIDC identity remain external dependencies. No Kafka/Redis/database StatefulSets or Axon cluster are included. Retain a Confluent-compatible Schema Registry for the existing Avro serializers.
 - One application replica is the default. HPA, PDB and Ingress resources are enabled through chart values after environment and failure validation. A one-replica PDB with `minAvailable: 1` would block voluntary maintenance, so size replica counts and disruption budgets together.
-- The gateway's Kubernetes profile validates JWT signature, issuer, expiration and audience. It requires OIDC discovery/JWKS access. Existing local gateway behavior remains unchanged. Domain-specific authorization (for example which customer may read which order) still belongs in the application and needs a separate access-control review before public production use.
+- The Kubernetes gateway and Customer/Order/Product/Payment services validate JWTs. The gateway permits only explicit public method/path combinations and scopes; Customer/Order enforce resource ownership before cached reads. Internal and administrative operations use private backend access. See the [identity contract, endpoint matrix and upgrade notes](api-security.md). OIDC discovery/JWKS connectivity is required; local development behavior is unchanged.
 
 ## Prerequisites
 
@@ -103,7 +102,7 @@ Set non-secret endpoints under `config` in the owning service's site values. Hel
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_SSL_ENABLED` | Shared Redis cache and notification lease store |
 | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM` | Broker discovery and security |
 | `SCHEMA_REGISTRY_URL` | Confluent-compatible schema registry endpoint |
-| `OIDC_ISSUER_URI`, `OIDC_AUDIENCE` | Issuer URL and required JWT audience (`ecommerce-api` by default) |
+| `OIDC_ISSUER_URI`, `OIDC_AUDIENCE` | Issuer URL and required JWT audience (`ecommerce-api` by default), consistent across gateway and Customer/Order/Product/Payment |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_AUTH`, `MAIL_STARTTLS_ENABLED` | SMTP server/sender and security settings |
 | `INVOICE_PUBLIC_BASE_URL` | Customer-visible HTTPS base URL for invoice links |
 | `DB_SSL_MODE` | PostgreSQL TLS mode (`require` by default); use `verify-full` and a mounted CA when supported |

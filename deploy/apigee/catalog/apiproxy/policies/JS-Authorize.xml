@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Javascript name="JS-Authorize" enabled="true" continueOnError="false" timeLimit="200">
+  <ResourceURL>jsc://authorize.js</ResourceURL>
+</Javascript>

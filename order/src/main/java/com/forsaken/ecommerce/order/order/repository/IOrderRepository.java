@@ -25,6 +25,10 @@ import java.util.Optional;
  */
 public interface IOrderRepository extends JpaRepository<Order, Integer> {
 
+    boolean existsByIdAndCustomerId(Integer id, String customerId);
+
+    boolean existsByReferenceAndCustomerId(String reference, String customerId);
+
     @Query("select o.sagaStatus from Order o where o.reference = :reference")
     Optional<OrderSagaStatus> findSagaStatusByReference(@Param("reference") String reference);
 

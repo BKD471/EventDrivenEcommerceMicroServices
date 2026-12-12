@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProxyEndpoint name="default">
+  <DefaultFaultRule name="SafeFault">
+    <Step><Name>JS-NormalizeFault</Name></Step>
+    <Step><Name>AM-Fault</Name></Step>
+    <AlwaysEnforce>true</AlwaysEnforce>
+  </DefaultFaultRule>
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>JS-RequestGuard</Name></Step>
+      <Step><Name>RF-RejectRequest</Name><Condition>partner.rejected = true</Condition></Step>
+      <Step><Name>VAK-Partner</Name></Step>
+      <Step><Name>VJWT-Access</Name></Step>
+      <Step><Name>JS-Authorize</Name></Step>
+      <Step><Name>RF-RejectRequest</Name><Condition>partner.rejected = true</Condition></Step>
+      <Step><Name>Q-Partner</Name></Step>
+      <Step><Name>AM-BackendRequest</Name></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response><Step><Name>AM-ResponseHeaders</Name></Step></Response>
+  </PostFlow>
+  <Flows/>
+  <HTTPProxyConnection><BasePath>/partners/catalog/v1</BasePath></HTTPProxyConnection>
+  <RouteRule name="catalog"><TargetEndpoint>gateway</TargetEndpoint></RouteRule>
+</ProxyEndpoint>

@@ -4,6 +4,7 @@ import com.forsaken.ecommerce.common.responses.ApiResponse;
 import com.forsaken.ecommerce.order.order.dto.OrderDailySalesDto;
 import com.forsaken.ecommerce.order.order.service.OrderReportService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('SCOPE_ecommerce:admin')")
 @RequestMapping("/api/v1/orders/reports")
 @RequiredArgsConstructor
 public class OrderReportController {

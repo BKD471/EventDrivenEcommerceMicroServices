@@ -98,7 +98,7 @@ def check_pod(pod, context):
         require("AWS_ACCESS_KEY_ID" not in environment_values(container), f"{context}: static AWS credentials")
 
 
-def check_service(name, environment, resources):
+def check_service(name, environment, resources, check_runtime_config=True):
     module, port = SERVICES[name]
     for obj in resources:
         metadata = obj["metadata"]
@@ -133,6 +133,16 @@ def check_service(name, environment, resources):
         require(selector.get("app.kubernetes.io/name") == name and selector.get("app.kubernetes.io/instance") == name,
                 f"{name}: network policy affects another release")
     require(kind(resources, "NetworkPolicy"), f"{name}: missing ingress policy")
+    if name in {"customer-service", "order-service", "product-service", "payment-service"}:
+        refs = {item["name"]: item.get("valueFrom", {}).get("secretKeyRef", {})
+                for item in container.get("env", [])}
+        require(refs.get("ORDER_SERVICE_PASSWORD", {}).get("key") == "ORDER_SERVICE_PASSWORD",
+                f"{name}: internal API credential reference missing")
+        require(refs["ORDER_SERVICE_PASSWORD"].get("optional", False) is False,
+                f"{name}: internal API credential must be required")
+        if check_runtime_config:
+            require(config["data"].get("OIDC_ISSUER_URI") and config["data"].get("OIDC_AUDIENCE"),
+                    f"{name}: backend JWT configuration missing")
     env = environment_values(container)
     require(env["EUREKA_CLIENT_ENABLED"] == "false", f"{name}: Eureka must be disabled")
     require(env["SPRING_PROFILES_ACTIVE"] == ("native" if name == "config-server" else "k8s"), f"{name}: wrong profile")
@@ -228,7 +238,8 @@ for name in SERVICES.keys() - SQL:
     config = only(resources, "ConfigMap")
     require(config["data"] == {}, f"{name}: empty config must render an empty data map")
     require(set(config["metadata"]) == {"name", "namespace", "labels"}, f"{name}: malformed empty-config metadata")
-    check_service(name, "dev", resources)
+    # This case checks YAML shape only; intentionally empty config cannot start an API.
+    check_service(name, "dev", resources, check_runtime_config=False)
 
 for name in SQL:
     module = SERVICES[name][0]
