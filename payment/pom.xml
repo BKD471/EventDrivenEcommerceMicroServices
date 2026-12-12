@@ -13,6 +13,10 @@
     <version>0.0.1-SNAPSHOT</version>
     <name>payment-service</name>
     <description>payment microservices for ecommerce microservices</description>
+    <properties>
+        <!-- Docker 29 requires a newer API client than Boot 3.2's default Testcontainers. -->
+        <testcontainers.version>1.21.4</testcontainers.version>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>com.forsaken.ecommerce</groupId>
